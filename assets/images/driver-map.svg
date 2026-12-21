@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="650" viewBox="0 0 480 650">
+  <defs>
+    <pattern id="blocks" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+      <rect width="48" height="48" fill="#F1F2F1"/><path d="M0 0h48v48H0Z" fill="none" stroke="#fff" stroke-width="5"/><path d="M24 0v48M0 24h48" stroke="#fff" stroke-width="2"/><path d="M5 5h14v14H5Zm24 24h14v14H29Z" fill="#E9ECEA"/>
+    </pattern>
+    <radialGradient id="demand"><stop stop-color="#FFBD33" stop-opacity=".58"/><stop offset=".5" stop-color="#FFD664" stop-opacity=".3"/><stop offset="1" stop-color="#FFEA9A" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#blocks)" d="M0 0h480v650H0z"/>
+  <path d="M187-40c1 59 90 71 88 127s78 52 100 99 56 30 105 27" stroke="#DCF5E2" stroke-width="26" fill="none"/>
+  <path d="M187-40c1 59 90 71 88 127s78 52 100 99 56 30 105 27" stroke="#A7E5F4" stroke-width="15" fill="none"/>
+  <path d="M509 217c-46 28-92 49-112 91s-59 87-65 133 38 71 26 116-40 74-23 117" stroke="#DFF7DD" stroke-width="90" fill="none"/>
+  <path d="M509 217c-46 28-92 49-112 91s-59 87-65 133 38 71 26 116-40 74-23 117" stroke="#9DE7F5" stroke-width="65" fill="none"/>
+  <path d="M432 325c-10 43-33 65-33 100s35 49 28 85l53 7V300Z" fill="#F1F3F0"/>
+  <g fill="#C7F1B7"><path d="m49 227 30-31 42 34-26 33Z"/><path d="m109 416 27-24 40 31-24 27Z"/><path d="m246 525 25-21 35 22-19 35-37-5Z"/><path d="m45 108 11-13 14 12-12 13Z"/><path d="m173 77 9-13 13 9-8 13Z"/><path d="m142 189 12-14 19 17-13 14Z"/><path d="m397 541 19-6 6 27-20 8Z"/><path d="m367 574 18-4 6 36-18 5Z"/></g>
+  <g fill="none" stroke="#DFE3DF" stroke-width="12"><path d="M-35 175 267-25M-35 375 412 41M-20 502 403 181M-20 598 389 286M-15 31 405 353M-21 235 395 562M-30 355 325 650M53 650 326 446"/></g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="8"><path d="M-35 175 267-25M-35 375 412 41M-20 502 403 181M-20 598 389 286M-15 31 405 353M-21 235 395 562M-30 355 325 650M53 650 326 446"/></g>
+  <g fill="none" stroke="#FFF5CB" stroke-width="9"><path d="M-30 440 222 635M182 654l-4-62 72-96 68-97 54-98M-10 303 175 447l138 106 172-22"/></g>
+  <g fill="none" stroke="#fff" stroke-width="5"><path d="M-30 440 222 635M182 654l-4-62 72-96 68-97 54-98M-10 303 175 447l138 106 172-22"/></g>
+  <circle cx="337" cy="250" r="66" fill="url(#demand)"/><circle cx="132" cy="415" r="52" fill="url(#demand)"/><circle cx="276" cy="536" r="45" fill="url(#demand)"/>
+  <g font-family="Arial,sans-serif" fill="#555D66" font-size="11" text-anchor="middle">
+    <text x="98" y="173">P. Đa Kao</text><text x="295" y="158">P. Tân Định</text><text x="302" y="286">P. Bến Nghé</text><text x="77" y="595">P. Nguyễn Thái Bình</text><text x="235" y="602">P. Bến Thành</text><text x="430" y="465">P. Thủ Thiêm</text>
+    <text x="114" y="355" font-size="19" font-weight="700" fill="#2B3340">Quận 1</text>
+    <text x="407" y="368" fill="#38B5D7" font-size="13" font-style="italic" transform="rotate(-60 407 368)">Sông Sài Gòn</text>
+  </g>
+  <g font-family="Arial,sans-serif" fill="#666D71" font-size="9" text-anchor="middle">
+    <text x="85" y="131" transform="rotate(-36 85 131)">Đ. Điện Biên Phủ</text>
+    <text x="114" y="260" transform="rotate(-37 114 260)">Đ. Nguyễn Thị Minh Khai</text>
+    <text x="60" y="338" transform="rotate(-37 60 338)">Đ. Võ Thị Sáu</text>
+    <text x="212" y="367" transform="rotate(-37 212 367)">Đ. Lê Duẩn</text>
+    <text x="284" y="405" transform="rotate(39 284 405)">Đ. Đồng Khởi</text>
+    <text x="257" y="470" transform="rotate(39 257 470)">Đ. Nguyễn Huệ</text>
+    <text x="120" y="484" transform="rotate(39 120 484)">Đ. Nguyễn Thị Nghĩa</text>
+    <text x="81" y="545" transform="rotate(39 81 545)">Đ. Lê Lai</text>
+    <text x="213" y="538" transform="rotate(-53 213 538)">Đ. Hàm Nghi</text>
+  </g>
+  <g font-family="Arial,sans-serif" fill="#444E53" font-size="9" text-anchor="middle">
+    <text x="81" y="235" fill="#549C34" font-size="16">♣</text><text x="81" y="248">Công viên</text><text x="81" y="259">Lê Văn Tám</text>
+    <g fill="none" stroke="#929B8F" stroke-width="1.2"><path d="M218 315h17v12h-17Zm-3 0 12-8 11 8m-16 2v10m5-10v10m5-10v10"/><path d="M276 316h20v12h-20Zm3-5h14v5m-10 4v8m6-8v8"/><path d="M137 415h20v12h-20Zm3-6h14v6m-10 2v10m6-10v10"/><path d="M185 543h17v12h-17Zm-3 0 11-7 12 7m-17 3v9m6-9v9m5-9v9"/></g>
+    <text x="227" y="339">Nhà thờ</text><text x="227" y="350">Đức Bà Sài Gòn</text><text x="286" y="340">Bưu điện</text><text x="286" y="351">Thành phố</text>
+    <text x="147" y="440">Dinh Độc Lập</text><text x="194" y="568">Chợ Bến Thành</text>
+    <text x="275" y="534" fill="#549C34" font-size="17">♣</text><text x="275" y="548">Công viên</text><text x="275" y="559">Bạch Đằng</text>
+  </g>
+</svg>

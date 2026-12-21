@@ -31,12 +31,37 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
+*.env
 .env*.local
 
 # typescript
 *.tsbuildinfo
 
 example
+examples/
+*.example
+*.example.*
+
+# documentation
+doc/
+docs/
+documentation/
+*.doc
+*.docx
+*.md
+*.mdx
+*.markdown
+
+# tests
+test/
+tests/
+__tests__/
+__mocks__/
+coverage/
+*.test.*
+*.spec.*
 
 # generated native folders
 /ios

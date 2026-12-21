@@ -1,18 +1,39 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { View } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { driverColors } from '@/constants/driver-theme';
+import { DriverAuthProvider, useDriverAuth } from '@/stores/driver-auth';
+import { useDriverSessionHeartbeat } from '@/hooks/use-driver-session-heartbeat';
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  useEffect(() => {
+    void SplashScreen.hideAsync();
+  }, []);
+
+  return <DriverAuthProvider><RootNavigator /></DriverAuthProvider>;
+}
+
+function RootNavigator() {
+  useDriverSessionHeartbeat();
+  const { session } = useDriverAuth();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <View style={{ flex: 1, backgroundColor: driverColors.surface }}>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: driverColors.surface } }}>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="face-verification" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="explore" />
+        </Stack.Protected>
+      </Stack>
+    </View>
   );
 }
