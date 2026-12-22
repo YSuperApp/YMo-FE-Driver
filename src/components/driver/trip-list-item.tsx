@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from '@/components/localized';
+import { StyleSheet } from 'react-native';
 
 import { driverColors as c } from '@/constants/driver-theme';
 import type { DriverTrip, TripPaymentMethod } from '@/types/trip';
@@ -17,18 +18,18 @@ export function TripListItem({ trip }: { trip: DriverTrip }) {
   return (
     <View testID={`trip-${trip.id}`} style={styles.card}>
       <View style={styles.topRow}>
-        <Text style={styles.meta}>{trip.time} · {trip.service}</Text>
+        <Text translate={false} style={styles.meta}>{trip.time} · {trip.service}</Text>
         <Text style={[styles.status, { color: cancelled ? c.cancelled : c.success }]}>{cancelled ? 'Đã hủy' : 'Hoàn thành'}</Text>
       </View>
       <View style={styles.body}>
         <View style={styles.route}>
           <View style={styles.addressRow}>
             <View style={styles.markerColumn}><View style={styles.pickup} /><View style={styles.connector} /></View>
-            <Text numberOfLines={1} style={styles.address}>{trip.pickup}</Text>
+            <Text translate={false} numberOfLines={1} style={styles.address}>{trip.pickup}</Text>
           </View>
           <View style={styles.addressRow}>
             <View style={styles.markerColumn}><DriverIcon name="pin" size={14} color={c.destination} /></View>
-            <Text numberOfLines={1} style={styles.address}>{trip.destination}</Text>
+            <Text translate={false} numberOfLines={1} style={styles.address}>{trip.destination}</Text>
           </View>
           <View style={styles.metadata}>
             <DriverIcon name="pin" size={12} color={c.secondary} />

@@ -1,5 +1,6 @@
+import { Pressable, Text, View } from '@/components/localized';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { driverColors as c } from '@/constants/driver-theme';

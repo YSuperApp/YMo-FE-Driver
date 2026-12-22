@@ -1,14 +1,22 @@
+import { Image, Pressable, Text, View } from '@/components/localized';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { driverColors } from '@/constants/driver-theme';
+import { DriverIcon } from './driver-icon';
 
-export function DetailScreen({ title, subtitle, children, note = 'Dữ liệu minh họa' }: { title: string; subtitle: string; children: ReactNode; note?: string }) {
+export function DetailScreen({ title, subtitle, children, note = 'Dữ liệu minh họa', onBack }: { title: string; subtitle: string; children: ReactNode; note?: string; onBack?: () => void }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.brand}>YMo <Text style={styles.driver}>Driver</Text></Text>
+        <View style={styles.header}>
+          <Image source={require('@/assets/images/ymo-driver-logo.png')} contentFit="contain" accessibilityLabel="YMo Driver" style={styles.brand} />
+          {onBack && <Pressable accessibilityRole="button" accessibilityLabel="Quay lại cài đặt" onPress={onBack} style={styles.back}>
+            <View style={styles.backArrow}><DriverIcon name="arrow" size={18} color={driverColors.primary} /></View><Text style={styles.backText}>Quay lại</Text>
+          </Pressable>}
+        </View>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
         <View style={styles.body}>{children}</View>
@@ -29,8 +37,11 @@ export const detailStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: driverColors.background },
   content: { width: '100%', maxWidth: 600, alignSelf: 'center', padding: 24, gap: 12 },
-  brand: { color: driverColors.primary, fontWeight: '800', fontSize: 24, marginBottom: 24 },
-  driver: { fontSize: 13, fontWeight: '500', color: driverColors.ink },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
+  brand: { width: 104, height: 52 },
+  back: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  backArrow: { transform: [{ rotate: '180deg' }] },
+  backText: { color: driverColors.primary, fontSize: 14, fontWeight: '600' },
   title: { fontSize: 28, fontWeight: '800', color: driverColors.ink },
   subtitle: { color: driverColors.secondary, fontSize: 14, lineHeight: 22 },
   body: { gap: 16, marginTop: 16 },

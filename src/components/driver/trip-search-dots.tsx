@@ -1,6 +1,7 @@
+import { View } from '@/components/localized';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet } from 'react-native';
 
 import { driverColors } from '@/constants/driver-theme';
 

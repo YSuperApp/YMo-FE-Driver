@@ -13,9 +13,9 @@ export function useDriverProfile() {
     if (!session) return;
     fetchDriverProfile(process.env.EXPO_PUBLIC_API_URL ?? '', session.accessToken)
       .then(data => { if (active) setResult({ session, revision, data, error: '' }); })
-      .catch((cause: unknown) => { if (active) setResult({ session, revision, data: null, error: cause instanceof Error ? cause.message : 'Không thể tải hồ sơ.' }); });
+      .catch((cause: unknown) => { if (active) setResult(previous => ({ session, revision, data: previous?.session === session ? previous.data : null, error: cause instanceof Error ? cause.message : 'Không thể tải hồ sơ.' })); });
     return () => { active = false; };
   }, [session, revision]);
-  const current = session && result?.session === session && result.revision === revision ? result : null;
-  return { data: current?.data ?? null, error: current?.error ?? '', loading: !!session && !current, refresh };
+  const current = session && result?.session === session ? result : null;
+  return { data: current?.data ?? null, error: current?.error ?? '', loading: !!session && (!current || current.revision !== revision), refresh };
 }

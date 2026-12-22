@@ -1,11 +1,12 @@
+import { Pressable, Text, View } from '@/components/localized';
 import { type ComponentRef, useEffect, useRef } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet } from 'react-native';
 
 import { driverColors as c } from '@/constants/driver-theme';
 
 import { DriverIcon } from './driver-icon';
 
-export function NotificationDialog({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function NotificationDialog({ visible, onClose, message }: { visible: boolean; onClose: () => void; message?: string }) {
   const closeRef = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;
@@ -17,14 +18,18 @@ export function NotificationDialog({ visible, onClose }: { visible: boolean; onC
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} onShow={() => closeRef.current?.focus()}>
       <View style={styles.backdrop}>
-        <View accessibilityViewIsModal style={styles.dialog}>
+        <View role="dialog" aria-modal accessibilityLabel="Thông báo" accessibilityViewIsModal style={styles.dialog}>
           <View style={styles.heading}>
             <Text accessibilityRole="header" style={styles.title}>Thông báo</Text>
             <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel="Đóng thông báo" onPress={onClose} style={styles.close}><DriverIcon name="close" /></Pressable>
           </View>
-          <View style={styles.bell}><DriverIcon name="bell" size={32} color={c.primary} /></View>
-          <Text style={styles.emptyTitle}>Bạn đã xem hết thông báo</Text>
-          <Text style={styles.description}>Thông báo về chuyến đi và cập nhật từ YMo sẽ xuất hiện tại đây.</Text>
+          <ScrollView bounces={false} style={styles.body} contentContainerStyle={styles.bodyContent}>
+            <View style={styles.bell}><DriverIcon name="bell" size={32} color={c.primary} /></View>
+            {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : <>
+              <Text style={styles.emptyTitle}>Bạn đã xem hết thông báo</Text>
+              <Text style={styles.description}>Thông báo về chuyến đi và cập nhật từ YMo sẽ xuất hiện tại đây.</Text>
+            </>}
+          </ScrollView>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.button}><Text style={styles.buttonText}>Đã hiểu</Text></Pressable>
         </View>
       </View>
@@ -34,7 +39,10 @@ export function NotificationDialog({ visible, onClose }: { visible: boolean; onC
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#17233E66', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 360, backgroundColor: c.surface, borderRadius: 24, padding: 24, alignItems: 'center' },
+  dialog: { width: '100%', maxWidth: 360, maxHeight: '85%', backgroundColor: c.surface, borderRadius: 24, padding: 24, alignItems: 'center' },
+  body: { width: '100%', flexShrink: 1 },
+  bodyContent: { alignItems: 'center' },
+  message: { fontSize: 16, lineHeight: 24, textAlign: 'center', color: c.ink },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' },
   title: { fontSize: 20, fontWeight: '700', color: c.ink },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

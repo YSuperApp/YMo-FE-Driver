@@ -1,9 +1,6 @@
-import { Image } from 'expo-image';
+import { Image, ActivityIndicator, Pressable, Text, TextInput, View } from '@/components/localized';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import {
-  ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable,
-  ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
-} from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DriverIcon } from '@/components/driver/driver-icon';

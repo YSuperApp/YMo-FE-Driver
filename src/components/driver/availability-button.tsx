@@ -1,17 +1,19 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from '@/components/localized';
+import { StyleSheet } from 'react-native';
 
 import { driverColors as c } from '@/constants/driver-theme';
 
 import { DriverIcon } from './driver-icon';
 
-export function AvailabilityButton({ online, onToggle }: { online: boolean; onToggle: () => void }) {
+export function AvailabilityButton({ online, onToggle, disabled = false }: { online: boolean; onToggle: () => void; disabled?: boolean }) {
   return (
     <Pressable
       accessibilityRole="switch"
       aria-checked={online}
-      accessibilityState={{ checked: online }}
+      accessibilityState={{ checked: online, disabled }}
       accessibilityLabel={online ? 'Ngừng hoạt động' : 'Bắt đầu hoạt động'}
       onPress={onToggle}
+      disabled={disabled}
       style={({ pressed }) => [styles.button, !online && styles.offlineButton, pressed && styles.pressed]}>
       <DriverIcon name="power" size={22} color={c.surface} />
     </Pressable>

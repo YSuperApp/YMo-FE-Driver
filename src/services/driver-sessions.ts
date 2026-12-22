@@ -1,8 +1,21 @@
-export type DriverSession = { sessionId: string; isOnline: boolean; status: number; summaryIsFinal: boolean; pendingReason?: string | null };
+export type DriverSession = {
+  sessionId: string; startedAt: string; endedAt: string | null; isOnline: boolean; status: number;
+  totalOnlineSeconds: number; completedTripCount: number; summaryIsFinal: boolean; pendingReason?: string | null;
+};
+
+export function driverStopMessage(result?: DriverSession): string {
+  if (!result) return 'Bạn đang ngoại tuyến.';
+  if (result.isOnline) return 'Chưa thể ngừng nhận chuyến. Vui lòng thử lại.';
+  if (result.summaryIsFinal) return 'Đã ngừng nhận chuyến và kết thúc phiên.';
+  if (result.pendingReason === 'TRIP_IN_PROGRESS') return 'Đã ngừng nhận chuyến mới. Phiên sẽ kết thúc sau khi hoàn tất chuyến đang thực hiện.';
+  if (result.pendingReason === 'TRIP_INTEGRATION_UNAVAILABLE') return 'Đã ngừng nhận chuyến mới, nhưng chưa thể chốt phiên vì dữ liệu chuyến đi chưa sẵn sàng. Vui lòng thử lại sau.';
+  return 'Đã ngừng nhận chuyến mới. Phiên đang được tổng kết, chưa thể bắt đầu phiên mới.';
+}
+
 export type FaceProof = { requestId: string; verificationToken: string; expiresAt: string };
 export type DriverEligibility = {
   eligible: boolean; issues: { code: string; message: string }[]; requestId: string | null; expiresAt: string | null;
-  faceCapture?: { motion: 'closer' | 'farther'; durationSeconds: number } | null;
+  faceCapture?: { motion: 'steady' | 'closer' | 'farther'; durationSeconds: number } | null;
 };
 export class DriverSessionError extends Error {
   code: string; status: number;
@@ -35,13 +48,29 @@ async function call<T>(base: string, token: string, path: string, body?: object 
 
 export const checkDriverEligibility = (base: string, token: string, vehicleId: string) => call<DriverEligibility>(base, token, 'eligibility', { vehicleId });
 export const getCurrentDriverSession = (base: string, token: string) => call<DriverSession | undefined>(base, token, 'current');
+export async function sessionAfterDispatchEvent(base: string, token: string, knownSessionId: string | undefined, event: unknown): Promise<DriverSession | undefined> {
+  const current = await getCurrentDriverSession(base, token);
+  if (current) return current;
+  const changed = event as Partial<DriverSession> | null;
+  if (!knownSessionId || changed?.sessionId !== knownSessionId || changed.summaryIsFinal !== true || !/^[0-9a-f-]{36}$/i.test(knownSessionId)) return undefined;
+  const ended = await call<DriverSession>(base, token, encodeURIComponent(knownSessionId));
+  return ended?.sessionId === knownSessionId && ended.summaryIsFinal === true ? ended : undefined;
+}
 export const heartbeatDriverSession = (base: string, token: string) => call<void>(base, token, 'heartbeat', {});
 export const stopDriverSession = (base: string, token: string, sessionId: string) => call<DriverSession>(base, token, 'stop', { sessionId });
 
-export async function verifyDriverVideo(base: string, token: string, requestId: string, videoUri: string, signal?: AbortSignal): Promise<FaceProof> {
-  if (!videoUri.startsWith('file://')) throw new Error('Cần video quay trực tiếp từ camera.');
+export async function stopCurrentDriverSession(base: string, token: string, expectedSessionId?: string): Promise<DriverSession | undefined> {
+  const current = await getCurrentDriverSession(base, token);
+  if (!current) return undefined;
+  if (expectedSessionId && current.sessionId !== expectedSessionId)
+    throw new DriverSessionError('SESSION_CHANGED', 'Phiên nhận chuyến đã thay đổi. Hãy đóng thông báo và thử lại.', 409);
+  return current.summaryIsFinal ? current : stopDriverSession(base, token, current.sessionId);
+}
+
+export async function verifyDriverVideo(base: string, token: string, requestId: string, video: Blob & { readonly uri: string }, signal?: AbortSignal): Promise<FaceProof> {
+  if (!video.uri.startsWith('file://')) throw new Error('Cần video quay trực tiếp từ camera.');
   const form = new FormData(); form.append('requestId', requestId);
-  form.append('video', { uri: videoUri, type: 'video/mp4', name: 'face-capture.mp4' } as unknown as Blob);
+  form.append('video', video, 'face-capture.mp4');
   const proof = await call<FaceProof>(base, token, 'verify-face/video', form, signal);
   if (proof?.requestId !== requestId || !proof.verificationToken || !(Date.parse(proof.expiresAt) > Date.now())) throw new Error('Kết quả xác minh không hợp lệ hoặc đã hết hạn. Vui lòng quét lại.');
   return proof;

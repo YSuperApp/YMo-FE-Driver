@@ -1,12 +1,15 @@
+import { Pressable, Text, View } from '@/components/localized';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { driverColors as c, driverPreview } from '@/constants/driver-theme';
+import { useDriverSessionStats } from '@/hooks/use-driver-session-stats';
 
 import { DriverIcon } from './driver-icon';
 import { TripSearchDots } from './trip-search-dots';
 
 export function IncomeSheet({ online }: { online: boolean }) {
+  const { onlineTime, completedTrips } = useDriverSessionStats();
   return (
     <View style={styles.sheet}>
       <View style={styles.handle} />
@@ -24,9 +27,9 @@ export function IncomeSheet({ online }: { online: boolean }) {
         </Pressable>
       </View>
       <View style={styles.stats}>
-        <View style={styles.stat}><DriverIcon name="car" size={24} /><View style={styles.statCopy}><Text style={styles.statValue}>{driverPreview.completedTrips} chuyến</Text><Text style={styles.statLabel}>Hoàn thành</Text></View></View>
+        <View style={styles.stat}><DriverIcon name="car" size={24} /><View style={styles.statCopy}><Text style={styles.statValue}>{completedTrips} chuyến</Text><Text style={styles.statLabel}>Hoàn thành</Text></View></View>
         <View style={styles.divider} />
-        <View style={styles.stat}><DriverIcon name="clock" size={24} /><View style={styles.statCopy}><Text style={styles.statValue}>{driverPreview.onlineTime}</Text><Text style={styles.statLabel}>Trực tuyến</Text></View></View>
+        <View style={styles.stat}><DriverIcon name="clock" size={24} /><View style={styles.statCopy}><Text style={styles.statValue}>{onlineTime}</Text><Text style={styles.statLabel}>Trực tuyến</Text></View></View>
       </View>
     </View>
   );
@@ -46,7 +49,7 @@ const styles = StyleSheet.create({
   stats: { borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12, flexDirection: 'row', alignItems: 'center' },
   stat: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'center' },
   statCopy: { flexShrink: 1, gap: 3 },
-  statValue: { fontSize: 14, fontWeight: '700', color: c.ink },
+  statValue: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'], color: c.ink },
   statLabel: { fontSize: 12, color: c.secondary },
   divider: { height: 32, width: 1, backgroundColor: c.border, marginHorizontal: 12 },
   pressed: { opacity: 0.65 },

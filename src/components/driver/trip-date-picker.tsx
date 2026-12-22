@@ -1,5 +1,6 @@
+import { Pressable, Text, View } from '@/components/localized';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet } from 'react-native';
 
 import { driverColors as c } from '@/constants/driver-theme';
 import { buildCalendarDays, shiftCalendarMonth } from '@/utils/trips';
@@ -7,6 +8,7 @@ import { buildCalendarDays, shiftCalendarMonth } from '@/utils/trips';
 import { DriverIcon } from './driver-icon';
 
 type Props = {
+  accessibilityLabel?: string;
   selectedDate: string | null;
   today: string;
   onSelect: (date: string | null) => void;
@@ -15,7 +17,7 @@ type Props = {
 
 const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-export function TripDatePicker({ selectedDate, today, onSelect, onClose }: Props) {
+export function TripDatePicker({ selectedDate, today, onSelect, onClose, accessibilityLabel = 'Chọn ngày chuyến đi' }: Props) {
   const [month, setMonth] = useState((selectedDate ?? today).slice(0, 7));
   const closeRef = useRef<ComponentRef<typeof View>>(null);
   const [year, monthNumber] = month.split('-').map(Number);
@@ -33,7 +35,7 @@ export function TripDatePicker({ selectedDate, today, onSelect, onClose }: Props
     <Modal transparent animationType="fade" onRequestClose={onClose} onShow={() => closeRef.current?.focus()}>
       <View style={styles.backdrop}>
         <Pressable accessible={false} focusable={false} onPress={onClose} style={StyleSheet.absoluteFill} />
-        <View role="dialog" aria-modal accessibilityLabel="Chọn ngày chuyến đi" accessibilityViewIsModal style={styles.dialog}>
+        <View role="dialog" aria-modal accessibilityLabel={accessibilityLabel} accessibilityViewIsModal style={styles.dialog}>
           <ScrollView bounces={false} style={styles.scroll} contentContainerStyle={styles.content}>
             <View style={styles.heading}>
               <Text accessibilityRole="header" style={styles.title}>Chọn ngày</Text>

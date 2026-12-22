@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
-
+import { Image } from '@/components/localized';
 import { driverColors } from '@/constants/driver-theme';
 
 const sources = {
+  bolt: require('@/assets/images/driver-icons/bolt.svg'),
   home: require('@/assets/images/driver-icons/home.svg'),
   car: require('@/assets/images/driver-icons/car-side.svg'),
   wallet: require('@/assets/images/driver-icons/wallet.svg'),
@@ -22,6 +22,21 @@ const sources = {
   eye: require('@/assets/images/driver-icons/eye.svg'),
   eyeOff: require('@/assets/images/driver-icons/eye-off.svg'),
   headset: require('@/assets/images/driver-icons/headset.svg'),
+  plusCircle: require('@/assets/images/driver-icons/plus-circle.svg'),
+  withdraw: require('@/assets/images/driver-icons/withdraw.svg'),
+  layers: require('@/assets/images/driver-icons/layers.svg'),
+  bike: require('@/assets/images/driver-icons/bike.svg'),
+  settings: require('@/assets/images/driver-icons/settings.svg'),
+  idCard: require('@/assets/images/driver-icons/id-card.svg'),
+  bank: require('@/assets/images/driver-icons/bank.svg'),
+  sliders: require('@/assets/images/driver-icons/sliders.svg'),
+  document: require('@/assets/images/driver-icons/document.svg'),
+  logOut: require('@/assets/images/driver-icons/log-out.svg'),
+  star: require('@/assets/images/driver-icons/star.svg'),
+  refresh: require('@/assets/images/driver-icons/refresh.svg'),
+  palette: require('@/assets/images/driver-icons/palette.svg'),
+  checkDouble: require('@/assets/images/driver-icons/check-double.svg'),
+  language: require('@/assets/images/driver-icons/language.svg'),
 } as const;
 
 export type DriverIconName = keyof typeof sources;

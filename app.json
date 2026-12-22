@@ -16,7 +16,7 @@
         "foregroundImage": "./assets/images/ymo-driver-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.quyentrinh.YMoDriver"
+      "package": "com.YMoDriver"
     },
     "web": {
       "output": "server",

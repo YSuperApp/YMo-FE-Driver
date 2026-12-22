@@ -1,26 +1,30 @@
+import { View } from '@/components/localized';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+
 
 import { driverColors } from '@/constants/driver-theme';
 import { DriverAuthProvider, useDriverAuth } from '@/stores/driver-auth';
+import { DriverSessionProvider } from '@/stores/driver-session';
+import { DriverDispatchProvider } from '@/stores/driver-dispatch';
+import { LanguageProvider, useLanguage } from '@/stores/language';
 import { useDriverSessionHeartbeat } from '@/hooks/use-driver-session-heartbeat';
+import { DriverDispatchOverlays } from '@/components/driver/dispatch-offer-dialog';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  useEffect(() => {
-    void SplashScreen.hideAsync();
-  }, []);
-
-  return <DriverAuthProvider><RootNavigator /></DriverAuthProvider>;
+  return <DriverAuthProvider><DriverSessionProvider><LanguageProvider><DriverDispatchProvider><RootNavigator /></DriverDispatchProvider></LanguageProvider></DriverSessionProvider></DriverAuthProvider>;
 }
 
 function RootNavigator() {
   useDriverSessionHeartbeat();
   const { session } = useDriverAuth();
+  const { ready } = useLanguage();
+  useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
+  if (!ready) return null;
   return (
     <View style={{ flex: 1, backgroundColor: driverColors.surface }}>
       <StatusBar style="dark" />
@@ -32,8 +36,11 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="face-verification" options={{ gestureEnabled: false }} />
           <Stack.Screen name="explore" />
+          <Stack.Screen name="account-details" />
+          <Stack.Screen name="trip-preferences" />
         </Stack.Protected>
       </Stack>
+      <DriverDispatchOverlays />
     </View>
   );
 }

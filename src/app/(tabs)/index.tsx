@@ -1,36 +1,63 @@
-import { useCallback, useState } from 'react';
+import { View } from '@/components/localized';
+import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvailabilityButton } from '@/components/driver/availability-button';
+import { ActiveTripCard } from '@/components/driver/active-trip-card';
 import { DriverMap } from '@/components/driver/driver-map';
 import { HomeHeader } from '@/components/driver/home-header';
 import { IncomeSheet } from '@/components/driver/income-sheet';
 import { NotificationDialog } from '@/components/driver/notification-dialog';
+import { StopSessionDialog } from '@/components/driver/stop-session-dialog';
 import { driverColors } from '@/constants/driver-theme';
 import { useDriverProfile } from '@/hooks/use-driver-profile';
-import { checkDriverEligibility, getCurrentDriverSession, stopDriverSession } from '@/services/driver-sessions';
+import { checkDriverEligibility, DriverSessionError, driverStopMessage, stopCurrentDriverSession } from '@/services/driver-sessions';
 import { useDriverAuth } from '@/stores/driver-auth';
+import { useDriverSession } from '@/stores/driver-session';
+import { useDriverDispatch } from '@/stores/driver-dispatch';
 
 export default function DriverHome() {
   const { data, refresh } = useDriverProfile();
   const { session } = useDriverAuth();
-  const online = data?.profile.isOnline ?? false;
+  const dispatch = useDriverDispatch();
+  const { current: driverSession, update: updateDriverSession } = useDriverSession();
+  const online = driverSession === undefined ? data?.profile.isOnline ?? false : driverSession?.isOnline ?? false;
   const [availabilityMessage, setAvailabilityMessage] = useState('');
   const [checking, setChecking] = useState(false);
-  const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const [stopPrompt, setStopPrompt] = useState<{ sessionId?: string; error: string; result: string } | null>(null);
+  const stopRequest = useRef(false);
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+  const cancelStop = useCallback(() => { if (!stopRequest.current) setStopPrompt(null); }, []);
+  const confirmStop = useCallback(async () => {
+    if (stopRequest.current || !stopPrompt || !session) return;
+    stopRequest.current = true; setChecking(true);
+    setStopPrompt(previous => previous ? { ...previous, error: '', result: '' } : null);
+    try {
+      const stopped = await stopCurrentDriverSession(process.env.EXPO_PUBLIC_API_URL ?? '', session.accessToken, stopPrompt.sessionId);
+      updateDriverSession(stopped);
+      if (stopped && !stopped.isOnline && stopped.summaryIsFinal) setStopPrompt(null);
+      else if (!stopped || !stopped.isOnline) setStopPrompt(previous => previous ? { ...previous, result: driverStopMessage(stopped) } : null);
+      else setStopPrompt(previous => previous ? { ...previous, error: driverStopMessage(stopped) } : null);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Chưa thể ngừng nhận chuyến. Vui lòng thử lại.';
+      setStopPrompt(previous => previous ? cause instanceof DriverSessionError && cause.code === 'SESSION_CHANGED'
+        ? { ...previous, result: message } : { ...previous, error: message } : null);
+    } finally { stopRequest.current = false; setChecking(false); refresh(); }
+  }, [refresh, session, stopPrompt, updateDriverSession]);
   async function checkAvailability() {
-    if (checking) return;
+    if (checking || stopRequest.current) return;
+    if (online) {
+      setAvailabilityMessage('');
+      setStopPrompt({ sessionId: driverSession?.sessionId, error: '', result: '' });
+      return;
+    }
     if (!data?.vehicle || !session) { setAvailabilityMessage('Hãy kiểm tra hồ sơ và phương tiện trong mục Tài khoản.'); return; }
     setChecking(true);
     try {
-      if (online) {
-        const current = await getCurrentDriverSession(process.env.EXPO_PUBLIC_API_URL ?? '', session.accessToken);
-        if (current) await stopDriverSession(process.env.EXPO_PUBLIC_API_URL ?? '', session.accessToken, current.sessionId);
-        setAvailabilityMessage('Đã gửi yêu cầu ngừng nhận chuyến.');
-        return;
+      if (dispatch.state?.enabled && !await dispatch.requestPosition()) {
+        setAvailabilityMessage('Cần cho phép vị trí chính xác để nhận chuyến gần bạn.'); return;
       }
       const result = await checkDriverEligibility(process.env.EXPO_PUBLIC_API_URL ?? '', session.accessToken, data.vehicle.id);
       if (!result.eligible) { setAvailabilityMessage(result.issues.map(issue => issue.message).join('\n')); return; }
@@ -45,22 +72,22 @@ export default function DriverHome() {
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
       <ScrollView bounces={false} contentContainerStyle={styles.scroll} style={styles.screen}>
         <View style={styles.content}>
-          <HomeHeader avatarReference={data?.profile.avatarUrl} onNotifications={() => setNotificationsVisible(true)} />
+          <HomeHeader avatarReference={data?.profile.avatarUrl} onNotifications={() => router.navigate('/notifications')} />
           <DriverMap>
-            <AvailabilityButton online={online} onToggle={checkAvailability} />
+            <AvailabilityButton online={online} onToggle={checkAvailability} disabled={checking} />
           </DriverMap>
+          <ActiveTripCard />
           <IncomeSheet online={online} />
-          {!!availabilityMessage && <View style={styles.message}><Text accessibilityRole="alert">{availabilityMessage}</Text><Pressable accessibilityRole="button" onPress={() => setAvailabilityMessage('')} style={styles.close}><Text>Đóng</Text></Pressable></View>}
         </View>
       </ScrollView>
-      <NotificationDialog visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
+      {stopPrompt && <StopSessionDialog busy={checking} error={stopPrompt.error} result={stopPrompt.result} onCancel={cancelStop} onConfirm={confirmStop} />}
+      <NotificationDialog visible={!stopPrompt && !!availabilityMessage} message={availabilityMessage || undefined}
+        onClose={() => setAvailabilityMessage('')} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  message: { padding: 20, gap: 12, backgroundColor: driverColors.primarySoft },
-  close: { padding: 12, alignItems: 'center' },
   safe: { flex: 1, backgroundColor: driverColors.surface },
   screen: { flex: 1 },
   scroll: { flexGrow: 1 },
