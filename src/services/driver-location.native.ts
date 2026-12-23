@@ -6,6 +6,7 @@ import type { LocationAccess } from './driver-location';
 
 type LocationLibrary = typeof import('expo-location');
 let library: Promise<LocationLibrary> | undefined;
+let permissionRequest: Promise<LocationAccess> | undefined;
 export const locationSupported = () => !!requireOptionalNativeModule('ExpoLocation');
 async function api() {
   if (!locationSupported()) throw new Error('Ứng dụng cần được cập nhật để sử dụng GPS.');
@@ -20,7 +21,18 @@ export async function getLocationAccess(): Promise<LocationAccess> {
   return (await (await api()).getForegroundPermissionsAsync()).status;
 }
 export async function requestLocationAccess(): Promise<LocationAccess> {
-  return (await (await api()).requestForegroundPermissionsAsync()).status;
+  if (!permissionRequest) {
+    permissionRequest = (async () => {
+      try {
+        const location = await api();
+        const permission = await location.getForegroundPermissionsAsync();
+        if (permission.status === 'granted' || !permission.canAskAgain) return permission.status;
+        return (await location.requestForegroundPermissionsAsync()).status;
+      }
+      finally { permissionRequest = undefined; }
+    })();
+  }
+  return await permissionRequest;
 }
 export async function currentLocation(): Promise<DriverFix> {
   const location = await api();

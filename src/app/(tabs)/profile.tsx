@@ -57,7 +57,7 @@ export default function SettingsScreen() {
           <SettingsMenuRow label="Thông tin tài khoản" icon="user" onPress={() => openDetails('account')} />
           <SettingsMenuRow label="Hồ sơ tài xế" icon="idCard" onPress={() => openDetails('documents')} />
           <SettingsMenuRow label="Phương tiện của tôi" icon="car" onPress={() => openDetails('vehicle')} />
-          <SettingsMenuRow label="Tài khoản ngân hàng" icon="bank" onPress={() => setMessage('Tính năng quản lý tài khoản ngân hàng chưa được kết nối.')} />
+          <SettingsMenuRow label="Tài khoản ngân hàng" icon="bank" onPress={() => router.push('/bank-account')} />
         </View>
         <View style={s.section}>
           <Text accessibilityRole="header" style={s.sectionTitle}>Cài đặt ứng dụng</Text>
@@ -67,7 +67,7 @@ export default function SettingsScreen() {
         </View>
         <View style={s.section}>
           <Text accessibilityRole="header" style={s.sectionTitle}>Hỗ trợ</Text>
-          <SettingsMenuRow label="Trung tâm hỗ trợ" icon="headset" onPress={() => setMessage('Bạn cần hỗ trợ về tài khoản, hồ sơ hoặc chuyến đi? Hãy liên hệ bộ phận hỗ trợ tài xế YMo.')} />
+          <SettingsMenuRow label="Trung tâm hỗ trợ" icon="headset" onPress={() => router.push('/support')} />
           <SettingsMenuRow label="Chính sách và điều khoản" icon="document" onPress={() => setMessage('Nội dung chính sách và điều khoản chưa được cập nhật. Bạn có thể xem hợp đồng hợp tác đã đăng ký trong mục Hồ sơ tài xế.')} />
         </View>
         <View style={s.signOut}><SettingsMenuRow label="Đăng xuất" icon="logOut" danger onPress={() => setSignOutOpen(true)} /></View>

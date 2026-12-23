@@ -11,7 +11,7 @@ import type { DispatchAction, DispatchState, DriverFix } from '@/types/dispatch'
 import { validDriverFix, visibleOffer } from '@/utils/dispatch';
 
 type DispatchContextValue = {
-  state: DispatchState | null; fix: DriverFix | null; access: LocationAccess; locationError: string; connectionError: string;
+  state: DispatchState | null; fix: DriverFix | null; access: LocationAccess | 'checking'; locationError: string; connectionError: string;
   offer: DispatchState['offer']; trip: DispatchState['trip']; busy: boolean; message: string; now: number;
   requestPosition: () => Promise<DriverFix | null>; refresh: () => void; clearMessage: () => void;
   perform: (action: DispatchAction) => Promise<void>;
@@ -36,7 +36,7 @@ export function DriverDispatchProvider({ children }: PropsWithChildren) {
   const ownGps = gps?.owner === session ? gps : null;
   const ownNetwork = network?.owner === session ? network : null;
   const ownAction = actionState?.owner === session ? actionState : null;
-  const access = ownGps?.access ?? 'undetermined';
+  const access = ownGps?.access ?? 'checking';
   const enabled = ownNetwork?.data?.enabled === true;
   const now = Math.max(tick, ownNetwork?.receivedAt ?? 0);
   const offer = online && appState === 'active' && enabled ? visibleOffer(ownNetwork?.data?.offer, now) : null;
@@ -64,6 +64,7 @@ export function DriverDispatchProvider({ children }: PropsWithChildren) {
           : 'Cần cho phép vị trí chính xác để nhận chuyến gần bạn.'});
         return null;
       }
+      setGps(previous => ({owner: session, access: permission, fix: previous?.owner === session ? previous.fix : null, error: ''}));
       const fix = await currentLocation();
       if (!validDriverFix(fix)) throw new Error('Chưa lấy được vị trí GPS chính xác. Vui lòng thử lại.');
       setGps({owner: session, fix, access: permission, error: ''}); setGpsRevision(value => value + 1);
@@ -85,12 +86,18 @@ export function DriverDispatchProvider({ children }: PropsWithChildren) {
     };
     void getLocationAccess().then(async permission => {
       if (disposed) return;
+      if (permission === 'undetermined') {
+        permission = await requestLocationAccess();
+        if (disposed) return;
+      }
       setGps(previous => ({owner: session, access: permission, fix: previous?.owner === session ? previous.fix : null, error: ''}));
       if (permission !== 'granted') return;
       subscription = await watchLocation(receive, error => { if (!disposed) setGps({owner: session, access: permission, fix: null, error}); });
       if (disposed) { subscription.remove(); return; }
       receive(await currentLocation());
-    }).catch(() => { if (!disposed) setGps({owner: session, access: 'unavailable', fix: null, error: 'Chưa lấy được vị trí GPS chính xác. Vui lòng thử lại.'}); });
+    }).catch(() => { if (!disposed) setGps(previous => ({owner: session,
+      access: previous?.owner === session ? previous.access : 'unavailable', fix: null,
+      error: 'Chưa lấy được vị trí GPS chính xác. Vui lòng thử lại.'})); });
     return () => { disposed = true; subscription?.remove(); };
   }, [session, appState, gpsRevision]);
 

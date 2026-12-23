@@ -73,7 +73,7 @@ export default function DriverHome() {
       <ScrollView bounces={false} contentContainerStyle={styles.scroll} style={styles.screen}>
         <View style={styles.content}>
           <HomeHeader avatarReference={data?.profile.avatarUrl} onNotifications={() => router.navigate('/notifications')} />
-          <DriverMap>
+          <DriverMap vehicleType={data?.vehicle?.vehicleType}>
             <AvailabilityButton online={online} onToggle={checkAvailability} disabled={checking} />
           </DriverMap>
           <ActiveTripCard />

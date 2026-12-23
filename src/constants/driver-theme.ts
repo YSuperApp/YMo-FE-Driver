@@ -14,6 +14,13 @@ export const driverColors = {
   section: '#EAF3FF',
 } as const;
 
+export const driverDemandColors = [
+  {stroke: 'transparent', fill: 'transparent'},
+  {stroke: '#0878FF66', fill: '#0878FF24'},
+  {stroke: '#0878FFAA', fill: '#0878FF55'},
+  {stroke: '#0050DC', fill: '#0050DC99'},
+] as const;
+
 export const driverAuthColors = {
   primary: '#0050DC',
   ink: '#11264F',

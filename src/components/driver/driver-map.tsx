@@ -1,36 +1,38 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 
 import { Pressable, Text, View } from '@/components/localized';
 import { driverColors as c } from '@/constants/driver-theme';
+import { useDispatchDemand } from '@/hooks/use-dispatch-demand';
 import { useDriverDispatch } from '@/stores/driver-dispatch';
-import { dispatchHexagons } from '@/utils/dispatch';
 
 import { DriverIcon } from './driver-icon';
 import { MapSurface } from './map-surface';
 
-export function DriverMap({children}: {children?: ReactNode}) {
+export function DriverMap({children, vehicleType}: {children?: ReactNode; vehicleType?: number | null}) {
   const {fix, state, access, locationError, connectionError, requestPosition, trip, offer} = useDriverDispatch();
   const [recenter, setRecenter] = useState(0);
   const [locating, setLocating] = useState(false);
   const resolution = state?.h3Resolution ?? 9;
-  const hexagons = useMemo(() => fix ? dispatchHexagons(fix.latitude, fix.longitude, resolution, 3) : [], [fix, resolution]);
+  const demand = useDispatchDemand(fix, resolution, state?.enabled === true);
   async function locate() {
     if (locating) return;
     setLocating(true);
     try {if (await requestPosition()) setRecenter(value => value + 1);}
     finally {setLocating(false);}
   }
-  const message = locationError || (fix ? connectionError || (state?.enabled === false ? 'Điều phối chuyến chưa được bật.' : '') : 'Cho phép vị trí để tìm chuyến gần bạn.');
+  const needsPermission = access === 'denied' || access === 'undetermined';
+  const message = locationError || (fix ? connectionError || (state?.enabled === false ? 'Điều phối chuyến chưa được bật.' : demand.error)
+    : needsPermission ? 'Cho phép vị trí để tìm chuyến gần bạn.' : '');
   return <View style={s.map}>
-    <MapSurface fix={fix} hexagons={hexagons} trip={trip ?? offer?.trip ?? null} recenter={recenter}/>
-    <View style={s.status} pointerEvents="box-none">
+    <MapSurface fix={fix} hexagons={demand.hexagons} trip={trip ?? offer?.trip ?? null} recenter={recenter} vehicleType={vehicleType}/>
+    {!!message && <View style={s.status} pointerEvents="box-none">
       <View style={s.statusText}><DriverIcon name="layers" size={18} color={c.primary}/><Text style={s.statusLabel}>{fix ? 'Khu vực nhận chuyến' : 'Vị trí tài xế'}</Text></View>
       {!!message && <Text style={s.hint}>{message}</Text>}
-      {!fix && <Pressable accessibilityRole="button" onPress={access === 'denied' ? () => {void Linking.openSettings();} : locate} disabled={locating} style={s.permission}>
-        <Text style={s.permissionText}>{access === 'denied' ? 'Mở cài đặt' : locating ? 'Đang lấy vị trí…' : 'Cho phép vị trí'}</Text>
+      {!fix && (needsPermission || (access === 'granted' && !!locationError)) && <Pressable accessibilityRole="button" onPress={access === 'denied' ? () => {void Linking.openSettings();} : locate} disabled={locating} style={s.permission}>
+        <Text style={s.permissionText}>{access === 'denied' ? 'Mở cài đặt' : locating ? 'Đang lấy vị trí…' : access === 'granted' ? 'Thử lại GPS' : 'Cho phép vị trí'}</Text>
       </Pressable>}
-    </View>
+    </View>}
     {children}
     <Pressable accessibilityRole="button" accessibilityLabel="Đưa bản đồ về vị trí hiện tại" onPress={locate} disabled={locating}
       style={({pressed}) => [s.recenter, (pressed || locating) && s.pressed]}><DriverIcon name="locate" color={c.primary} size={22}/></Pressable>

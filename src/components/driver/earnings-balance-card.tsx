@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { driverAuthColors, driverColors as c } from '@/constants/driver-theme';
-import { formatTripMoney } from '@/utils/trips';
+import { formatWalletMoney } from '@/services/driver-wallet';
 
 import { DriverIcon } from './driver-icon';
 
-export function EarningsBalanceCard({ available, pendingWithdrawal }: { available: number; pendingWithdrawal: number }) {
+export function EarningsBalanceCard({ available, pendingWithdrawal }: { available: string | null; pendingWithdrawal: string | null }) {
   const [hidden, setHidden] = useState(false);
   return <View style={s.card}>
     <View style={s.balanceRow}>
@@ -18,7 +18,7 @@ export function EarningsBalanceCard({ available, pendingWithdrawal }: { availabl
             <DriverIcon name={hidden ? 'eyeOff' : 'eye'} size={20} color={c.surface} />
           </Pressable>
         </View>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={s.balance}>{hidden ? '••••••••' : formatTripMoney(available)}</Text>
+        <Text translate={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={s.balance}>{hidden ? '••••••••' : formatWalletMoney(available)}</Text>
       </View>
       <Image source={require('@/assets/images/ymo-driver-logo.png')} tintColor={c.cyan} contentFit="contain" style={s.watermark} accessible={false} />
     </View>
@@ -26,7 +26,7 @@ export function EarningsBalanceCard({ available, pendingWithdrawal }: { availabl
       <DriverIcon name="withdraw" size={20} color={c.surface} />
       <Text style={s.pendingLabel}>Đang yêu cầu rút</Text>
       <View style={s.divider} />
-      <Text numberOfLines={1} adjustsFontSizeToFit style={s.pendingAmount}>{hidden ? '••••••' : formatTripMoney(pendingWithdrawal)}</Text>
+      <Text translate={false} numberOfLines={1} adjustsFontSizeToFit style={s.pendingAmount}>{hidden ? '••••••' : formatWalletMoney(pendingWithdrawal)}</Text>
     </View>
   </View>;
 }

@@ -1,6 +1,7 @@
-import { Image, Pressable, Text, View } from '@/components/localized';
-import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View } from '@/components/localized';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DriverIcon } from '@/components/driver/driver-icon';
@@ -8,8 +9,9 @@ import { EarningsBalanceCard } from '@/components/driver/earnings-balance-card';
 import { EarningsTransactionRow } from '@/components/driver/earnings-transaction-row';
 import { NotificationDialog } from '@/components/driver/notification-dialog';
 import { TripDatePicker } from '@/components/driver/trip-date-picker';
-import { demoWallet, demoWalletTransactions } from '@/constants/demo-earnings';
 import { driverAuthColors, driverColors as c } from '@/constants/driver-theme';
+import { useDriverWallet } from '@/hooks/use-driver-wallet';
+import { walletDate } from '@/services/driver-wallet';
 
 const filters = [{ value: 'all', label: 'Tất cả' }, { value: 'in', label: 'Tiền vào' }, { value: 'out', label: 'Tiền ra' }] as const;
 type Filter = typeof filters[number]['value'];
@@ -19,12 +21,16 @@ export default function EarningsScreen() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [message, setMessage] = useState('');
-  const transactions = demoWalletTransactions.filter(item => (!selectedDate || item.date === selectedDate)
-    && (filter === 'all' || (filter === 'in' ? item.amount > 0 : item.amount < 0)));
-  const days = [...new Set(transactions.map(item => item.date))];
+  const [today, setToday] = useState(() => walletDate(new Date().toISOString()));
+  const wallet = useDriverWallet(filter, selectedDate);
+  const refresh = wallet.refresh;
+  useFocusEffect(useCallback(() => {refresh(); setToday(walletDate(new Date().toISOString()));}, [refresh]));
+  const transactions = wallet.items;
+  const days = [...new Set(transactions.map(item => walletDate(item.createdAt)))];
 
   function dayLabel(date: string) {
-    const label = date === demoWallet.today ? 'Hôm nay, ' : date === '2026-12-21' ? 'Hôm qua, ' : '';
+    const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+    const label = date === today ? 'Hôm nay, ' : date === yesterday ? 'Hôm qua, ' : '';
     return `${label}${date.split('-').reverse().join('/')}`;
   }
 
@@ -34,10 +40,16 @@ export default function EarningsScreen() {
         <Image source={require('@/assets/images/ymo-driver-logo.png')} contentFit="contain" accessibilityLabel="YMo Driver" style={s.brand} />
         <Text accessibilityRole="header" style={s.title}>Thu nhập</Text>
       </View>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
-        <EarningsBalanceCard available={demoWallet.available} pendingWithdrawal={demoWallet.pendingWithdrawal} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}
+        refreshControl={<RefreshControl refreshing={wallet.walletLoading || wallet.historyLoading} onRefresh={refresh} tintColor={c.primary} colors={[c.primary]}/> }>
+        <EarningsBalanceCard available={wallet.wallet?.balance ?? null} pendingWithdrawal={wallet.wallet?.heldBalance ?? null} />
+        {wallet.walletLoading && <View style={s.loading}><ActivityIndicator color={c.primary}/><Text style={s.emptyText}>Đang tải thông tin ví…</Text></View>}
+        {!!wallet.walletError && <View style={s.errorBox}>
+          <Text accessibilityRole="alert" style={s.errorText}>{wallet.walletError}</Text>
+          <Pressable accessibilityRole="button" onPress={refresh} style={s.reset}><Text style={s.withdrawText}>Thử lại</Text></Pressable>
+        </View>}
         <View style={s.actions}>
-          <Pressable accessibilityRole="button" onPress={() => setMessage('Tính năng nạp tiền chưa được kết nối. Số dư hiện tại là dữ liệu minh họa.')} style={({ pressed }) => [s.action, s.deposit, pressed && s.pressed]}>
+          <Pressable accessibilityRole="button" onPress={() => setMessage('Tính năng nạp tiền chưa được kết nối.')} style={({ pressed }) => [s.action, s.deposit, pressed && s.pressed]}>
             <DriverIcon name="plusCircle" size={20} color={c.surface} /><Text style={[s.depositText, s.actionText]}>Nạp tiền</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setMessage('Tính năng rút tiền chưa được kết nối. Chưa có yêu cầu rút tiền nào được tạo.')} style={({ pressed }) => [s.action, s.withdraw, pressed && s.pressed]}>
@@ -62,18 +74,26 @@ export default function EarningsScreen() {
         </View>}
         {days.map(date => <View key={date}>
           <View style={s.dayHeader}><Text accessibilityRole="header" style={s.dayText}>{dayLabel(date)}</Text></View>
-          {transactions.filter(item => item.date === date).map(item => <EarningsTransactionRow key={item.id} transaction={item} />)}
+          {transactions.filter(item => walletDate(item.createdAt) === date).map(item => <EarningsTransactionRow key={item.id} transaction={item} />)}
         </View>)}
-        {days.length === 0 && <View style={s.empty}>
+        {(wallet.historyLoading || wallet.loadingMore) && <View style={s.loading}>
+          <ActivityIndicator color={c.primary}/><Text style={s.emptyText}>Đang tải lịch sử giao dịch…</Text>
+        </View>}
+        {!!wallet.historyError && <View style={s.errorBox}>
+          <Text accessibilityRole="alert" style={s.errorText}>{wallet.historyError}</Text>
+          <Pressable accessibilityRole="button" onPress={refresh} style={s.reset}><Text style={s.withdrawText}>Thử lại</Text></Pressable>
+        </View>}
+        {!wallet.historyLoading && !wallet.historyError && days.length === 0 && <View style={s.empty}>
           <DriverIcon name="wallet" size={36} color={c.primary} />
           <Text style={s.emptyTitle}>Chưa có giao dịch</Text>
           <Text style={s.emptyText}>Không có giao dịch phù hợp với bộ lọc đã chọn.</Text>
-          <Pressable accessibilityRole="button" onPress={() => { setSelectedDate(null); setFilter('all'); }} style={s.reset}><Text style={s.withdrawText}>Xem tất cả giao dịch</Text></Pressable>
         </View>}
-        <Text style={s.previewNote}>Số dư và giao dịch là dữ liệu minh họa.</Text>
+        {wallet.hasMore && !wallet.loadingMore && !wallet.historyError && <Pressable accessibilityRole="button" onPress={wallet.loadMore} style={s.loadMore}>
+          <Text style={s.withdrawText}>Xem thêm giao dịch</Text>
+        </Pressable>}
       </ScrollView>
     </View>
-    {calendarOpen && <TripDatePicker selectedDate={selectedDate} today={demoWallet.today} accessibilityLabel="Chọn ngày giao dịch"
+    {calendarOpen && <TripDatePicker selectedDate={selectedDate} today={today} accessibilityLabel="Chọn ngày giao dịch"
       onSelect={date => { setSelectedDate(date); setCalendarOpen(false); }} onClose={() => setCalendarOpen(false)} />}
     <NotificationDialog visible={!!message} message={message} onClose={() => setMessage('')} />
   </SafeAreaView>;
@@ -112,5 +132,8 @@ const s = StyleSheet.create({
   emptyTitle: { fontSize: 17, fontWeight: '700', color: c.ink },
   emptyText: { fontSize: 13, lineHeight: 20, textAlign: 'center', color: c.secondary },
   reset: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' },
-  previewNote: { color: c.secondary, textAlign: 'center', fontSize: 11, marginTop: 20 },
+  loading: {paddingVertical: 20, alignItems: 'center', gap: 10},
+  errorBox: {padding: 14, marginTop: 12, borderRadius: 10, backgroundColor: '#FFF0F0', alignItems: 'center'},
+  errorText: {fontSize: 13, lineHeight: 20, color: '#B42318', textAlign: 'center'},
+  loadMore: {minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 12},
 });

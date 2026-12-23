@@ -37,6 +37,13 @@ const sources = {
   palette: require('@/assets/images/driver-icons/palette.svg'),
   checkDouble: require('@/assets/images/driver-icons/check-double.svg'),
   language: require('@/assets/images/driver-icons/language.svg'),
+  search: require('@/assets/images/driver-icons/search.svg'),
+  chat: require('@/assets/images/driver-icons/chat.svg'),
+  call: require('@/assets/images/driver-icons/call.svg'),
+  phone: require('@/assets/images/driver-icons/phone.svg'),
+  ticket: require('@/assets/images/driver-icons/ticket.svg'),
+  coins: require('@/assets/images/driver-icons/coins.svg'),
+  history: require('@/assets/images/driver-icons/history.svg'),
 } as const;
 
 export type DriverIconName = keyof typeof sources;

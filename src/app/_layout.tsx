@@ -29,6 +29,7 @@ function RootNavigator() {
     <View style={{ flex: 1, backgroundColor: driverColors.surface }}>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: driverColors.surface } }}>
+        <Stack.Screen name="trip-demo" />
         <Stack.Protected guard={!session}>
           <Stack.Screen name="login" />
         </Stack.Protected>
@@ -38,6 +39,8 @@ function RootNavigator() {
           <Stack.Screen name="explore" />
           <Stack.Screen name="account-details" />
           <Stack.Screen name="trip-preferences" />
+          <Stack.Screen name="support" />
+          <Stack.Screen name="bank-account" />
         </Stack.Protected>
       </Stack>
       <DriverDispatchOverlays />

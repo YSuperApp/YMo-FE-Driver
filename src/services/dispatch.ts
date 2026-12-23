@@ -27,6 +27,11 @@ export function parseDispatchState(value: unknown): DispatchState {
         !Number.isInteger(o.pickupEtaSeconds) || o.pickupEtaSeconds < 0 || o.pickupEtaSeconds > 3600 ||
         !Number.isInteger(o.pickupDistanceMeters) || o.pickupDistanceMeters < 0) return invalid();
     if (parseDispatchTrip(o.trip).status !== 0) return invalid();
+    if (o.driverIncomeAmount != null && (typeof o.driverIncomeAmount !== 'number' || !Number.isFinite(o.driverIncomeAmount) || o.driverIncomeAmount < 0)) return invalid();
+    for (const metric of [o.distanceMeters, o.durationSeconds]) {
+      if (metric != null && (!Number.isSafeInteger(metric) || metric < 0)) return invalid();
+    }
+    if (o.passengerNote != null && typeof o.passengerNote !== 'string') return invalid();
   }
   return s;
 }
