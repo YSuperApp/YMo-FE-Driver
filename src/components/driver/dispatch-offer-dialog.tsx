@@ -3,6 +3,7 @@ import {Modal, StyleSheet} from 'react-native';
 import {View} from '@/components/localized';
 import {useDriverDispatch} from '@/stores/driver-dispatch';
 import {offerSecondsRemaining} from '@/utils/dispatch-offer';
+import {useIncomingTripRingtone} from '@/hooks/use-incoming-trip-ringtone';
 
 import {IncomingTripScreen, type IncomingTripScreenProps} from './incoming-trip-screen';
 import {NotificationDialog} from './notification-dialog';
@@ -19,9 +20,10 @@ export function DispatchOfferDialog(props: IncomingTripScreenProps) {
 
 export function DriverDispatchOverlays() {
   const {offer, now, busy, message, clearMessage, perform} = useDriverDispatch();
+  const stopRingtone = useIncomingTripRingtone(offer, busy);
   return <>
     {offer && <DispatchOfferDialog offer={offer} remaining={offerSecondsRemaining(offer.expiresAt, now)}
-      busy={busy} error={message} onAccept={() => {void perform('accept');}} onDecline={() => {void perform('decline');}}/>}
+      busy={busy} error={message} onAccept={() => {stopRingtone(); void perform('accept');}} onDecline={() => {stopRingtone(); void perform('decline');}}/>}
     <NotificationDialog visible={!!message && !offer} message={message} onClose={clearMessage}/>
   </>;
 }
