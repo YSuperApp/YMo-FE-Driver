@@ -66,3 +66,28 @@ coverage/
 # generated native folders
 /ios
 /android
+
+# Keep this feature's tests and handoff reviewable.
+!/tests/
+/tests/*
+!/tests/notification-api.test.mjs
+!/docs/
+/docs/*
+!/docs/handoffs/
+/docs/handoffs/*
+!/docs/handoffs/driver-notifications.md
+
+# Incoming-trip ringtone implementation and regression coverage.
+!/tests/incoming-trip-ringtone.test.mjs
+!/docs/handoffs/incoming-trip-ringtone.md
+!/docs/specs/
+/docs/specs/*
+!/docs/specs/incoming-trip-ringtone.md
+/.local/android-prebuild-recovery/
+!/tests/active-trip-navigation.test.mjs
+!/docs/specs/active-trip-page.md
+!/docs/handoffs/active-trip-page.md
+/.local/active-trip-preview.cjs
+/.local/
+!/tests/face-verification.test.mjs
+!/docs/handoffs/face-upload-native-transport.md

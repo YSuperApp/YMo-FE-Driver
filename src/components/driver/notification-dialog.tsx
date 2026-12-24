@@ -6,7 +6,9 @@ import { driverColors as c } from '@/constants/driver-theme';
 
 import { DriverIcon } from './driver-icon';
 
-export function NotificationDialog({ visible, onClose, message }: { visible: boolean; onClose: () => void; message?: string }) {
+export function NotificationDialog({ visible, onClose, message, onMarkUnread, onDelete, onRelated, busy = false, error }: {
+  visible: boolean; onClose: () => void; message?: string; onMarkUnread?: () => void; onDelete?: () => void; onRelated?: () => void; busy?: boolean; error?: string | null;
+}) {
   const closeRef = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;
@@ -30,7 +32,11 @@ export function NotificationDialog({ visible, onClose, message }: { visible: boo
               <Text style={styles.description}>Thông báo về chuyến đi và cập nhật từ YMo sẽ xuất hiện tại đây.</Text>
             </>}
           </ScrollView>
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.button}><Text style={styles.buttonText}>Đã hiểu</Text></Pressable>
+          {error && <Text accessibilityRole="alert" style={styles.description}>{error}</Text>}
+          {onRelated && <Pressable accessibilityRole="button" onPress={onRelated} style={styles.button}><Text style={styles.buttonText}>Xem chi tiết liên quan</Text></Pressable>}
+          {onMarkUnread && <Pressable accessibilityRole="button" disabled={busy} onPress={onMarkUnread} style={styles.secondaryButton}><Text style={styles.secondaryText}>Đánh dấu chưa đọc</Text></Pressable>}
+          {onDelete && <Pressable accessibilityRole="button" disabled={busy} onPress={onDelete} style={styles.secondaryButton}><Text style={styles.secondaryText}>Xóa thông báo</Text></Pressable>}
+          <Pressable accessibilityRole="button" onPress={onClose} style={styles.button}><Text style={styles.buttonText}>{onMarkUnread || onDelete ? 'Đóng' : 'Đã hiểu'}</Text></Pressable>
         </View>
       </View>
     </Modal>
@@ -51,4 +57,6 @@ const styles = StyleSheet.create({
   description: { fontSize: 14, lineHeight: 22, textAlign: 'center', color: c.secondary, marginTop: 12 },
   button: { marginTop: 24, minHeight: 48, borderRadius: 12, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', width: '100%' },
   buttonText: { color: c.surface, fontSize: 15, fontWeight: '700' },
+  secondaryButton: {minHeight: 44, width: '100%', alignItems: 'center', justifyContent: 'center'},
+  secondaryText: {color: c.primary, fontSize: 14, fontWeight: '600'},
 });

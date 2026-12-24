@@ -1,28 +1,30 @@
 import { Image, Pressable, Text, View } from '@/components/localized';
 import { useState } from 'react';
-import { SectionList, StyleSheet } from 'react-native';
+import { ActivityIndicator, SectionList, StyleSheet } from 'react-native';
+import {router} from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DriverIcon } from '@/components/driver/driver-icon';
 import { NotificationDialog } from '@/components/driver/notification-dialog';
 import { NotificationListItem } from '@/components/driver/notification-list-item';
-import { demoNotificationToday, type DriverNotification } from '@/constants/demo-notifications';
+import { notificationDayTitle, type DriverNotification } from '@/services/driver-notifications';
 import { driverColors as c } from '@/constants/driver-theme';
 import { useDriverNotifications } from '@/stores/driver-notifications';
 import { getNotificationSections } from '@/utils/notifications';
 
 export default function NotificationsScreen() {
-  const { notifications, readIds, unreadCount, markRead, markAllRead } = useDriverNotifications();
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const { notifications, unreadCount, markRead, markAllRead, deleteNotification, loading, refreshing, loadingMore, mutating, error, refresh, loadMore, hasMore, unreadOnly, setUnreadOnly } = useDriverNotifications();
   const [selected, setSelected] = useState<DriverNotification | null>(null);
-  const sections = getNotificationSections(notifications, unreadOnly, readIds);
+  const sections = getNotificationSections(notifications, unreadOnly, new Set());
 
   function openNotification(item: DriverNotification) {
-    markRead(item.id);
+    if (!item.read) void markRead(item.id);
     setSelected(item);
   }
-  function dayTitle(date: string) {
-    return date === demoNotificationToday ? 'Hôm nay' : date === '2026-12-21' ? 'Hôm qua' : date.split('-').reverse().join('/');
+  function openRelated() {
+    if (!selected) return;
+    const path = selected.walletTransactionId || selected.withdrawalId ? '/earnings' : '/account-details';
+    setSelected(null); router.navigate(path);
   }
 
   return <SafeAreaView edges={['top', 'left', 'right']} style={s.safe}>
@@ -32,25 +34,30 @@ export default function NotificationsScreen() {
         <Text accessibilityRole="header" style={s.title}>Thông báo</Text>
       </View>
       <View style={s.toolbar}>
-        <Pressable testID="notifications-read-all" accessibilityRole="button" accessibilityLabel="Đánh dấu tất cả thông báo là đã đọc" accessibilityState={{ disabled: unreadCount === 0 }} disabled={unreadCount === 0}
-          onPress={markAllRead} style={({ pressed }) => [s.readAll, unreadCount === 0 && s.disabled, pressed && s.pressed]}>
+        <Pressable testID="notifications-read-all" accessibilityRole="button" accessibilityLabel="Đánh dấu tất cả thông báo là đã đọc" accessibilityState={{ disabled: unreadCount === 0 || mutating }}
+          onPress={() => {void markAllRead();}} disabled={unreadCount === 0 || mutating} style={({ pressed }) => [s.readAll, (unreadCount === 0 || mutating) && s.disabled, pressed && s.pressed]}>
           <DriverIcon name="checkDouble" size={21} color={c.primary} /><Text style={s.readAllText}>Đọc tất cả</Text>
         </Pressable>
       </View>
       <View accessibilityRole="tablist" style={s.tabs}>
-        {[{ label: 'Tất cả', unread: false }, { label: 'Chưa đọc', unread: true }].map(tab => <Pressable testID={tab.unread ? 'notifications-unread' : 'notifications-all'} key={tab.label} accessibilityRole="tab" accessibilityState={{ selected: unreadOnly === tab.unread }} onPress={() => setUnreadOnly(tab.unread)} style={s.tab}>
+        {[{ label: 'Tất cả', unread: false }, { label: 'Chưa đọc', unread: true }].map(tab => <Pressable testID={tab.unread ? 'notifications-unread' : 'notifications-all'} key={tab.label} accessibilityRole="tab" accessibilityState={{ selected: unreadOnly === tab.unread }} aria-selected={unreadOnly === tab.unread} onPress={() => setUnreadOnly(tab.unread)} style={s.tab}>
           <Text style={[s.tabText, unreadOnly === tab.unread && s.selectedText]}>{tab.label}</Text>
           {unreadOnly === tab.unread && <View style={s.indicator} />}
         </Pressable>)}
       </View>
+      {error && <View style={s.error}><Text accessibilityRole="alert" style={s.emptyText}>{error}</Text><Pressable accessibilityRole="button" onPress={() => {void refresh();}} style={s.reset}><Text style={s.readAllText}>Thử lại</Text></Pressable></View>}
       <SectionList sections={sections} keyExtractor={item => item.id} showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} style={s.list} contentContainerStyle={s.listContent}
-        renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={s.dayTitle}>{dayTitle(section.date)}</Text>}
-        renderItem={({ item }) => <NotificationListItem notification={item} unread={!item.read && !readIds.has(item.id)} onPress={() => openNotification(item)} />}
-        ListEmptyComponent={<View style={s.empty}><View style={s.emptyIcon}><DriverIcon name="bell" size={34} color={c.primary} /></View><Text style={s.emptyTitle}>Bạn đã xem hết thông báo</Text><Text style={s.emptyText}>Không còn thông báo chưa đọc.</Text><Pressable accessibilityRole="button" onPress={() => setUnreadOnly(false)} style={s.reset}><Text style={s.readAllText}>Xem tất cả thông báo</Text></Pressable></View>}
-        ListFooterComponent={<Text style={s.demoNote}>Thông báo minh họa để xem trước giao diện.</Text>}
+        refreshing={refreshing} onRefresh={() => {void refresh();}}
+        renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={s.dayTitle}>{notificationDayTitle(section.date)}</Text>}
+        renderItem={({ item }) => <NotificationListItem notification={item} unread={!item.read} onPress={() => openNotification(item)} />}
+        ListEmptyComponent={loading ? <ActivityIndicator accessibilityLabel="Đang tải thông báo" style={s.empty} color={c.primary} /> : !error ? <View style={s.empty}><View style={s.emptyIcon}><DriverIcon name="bell" size={34} color={c.primary} /></View><Text style={s.emptyTitle}>{unreadOnly ? 'Bạn đã xem hết thông báo' : 'Chưa có thông báo'}</Text><Text style={s.emptyText}>{unreadOnly ? 'Không còn thông báo chưa đọc.' : 'Thông báo mới sẽ xuất hiện tại đây.'}</Text>{unreadOnly && <Pressable accessibilityRole="button" onPress={() => setUnreadOnly(false)} style={s.reset}><Text style={s.readAllText}>Xem tất cả thông báo</Text></Pressable>}</View> : undefined}
+        ListFooterComponent={loadingMore ? <ActivityIndicator accessibilityLabel="Đang tải thêm" color={c.primary} /> : hasMore ? <Pressable accessibilityRole="button" onPress={() => {void loadMore();}} style={s.reset}><Text style={s.readAllText}>Tải thêm thông báo</Text></Pressable> : undefined}
       />
     </View>
-    <NotificationDialog visible={!!selected} message={selected ? `${selected.title}\n\n${selected.body}` : undefined} onClose={() => setSelected(null)} />
+    <NotificationDialog visible={!!selected} message={selected ? `${selected.title}\n\n${selected.body}\n\n${notificationDayTitle(selected.date)}, ${selected.time}${selected.expiresAt ? `\nHạn hiệu lực: ${new Date(selected.expiresAt).toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'})}${selected.expired ? ' (Đã hết hạn)' : ''}` : ''}` : undefined} onClose={() => setSelected(null)} busy={mutating}
+      onMarkUnread={selected ? () => {void markRead(selected.id, false).then(ok => {if (ok) setSelected(null);});} : undefined}
+      onDelete={selected ? () => {void deleteNotification(selected.id).then(ok => {if (ok) setSelected(null);});} : undefined}
+      error={error} onRelated={selected && (selected.walletTransactionId || selected.withdrawalId || selected.type === 4) ? openRelated : undefined} />
   </SafeAreaView>;
 }
 
@@ -71,7 +78,7 @@ const s = StyleSheet.create({
   list: { flex: 1 },
   listContent: { paddingHorizontal: 12, paddingBottom: 24 },
   dayTitle: { color: '#101432', fontSize: 18, fontWeight: '800', marginTop: 16, marginBottom: 10 },
-  demoNote: { color: c.secondary, fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 20 },
+  error: {paddingHorizontal: 16, paddingVertical: 8},
   empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 16, gap: 12 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { color: c.ink, fontSize: 17, fontWeight: '700', textAlign: 'center' },
