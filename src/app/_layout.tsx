@@ -12,6 +12,7 @@ import { DriverDispatchProvider } from '@/stores/driver-dispatch';
 import { LanguageProvider, useLanguage } from '@/stores/language';
 import { useDriverSessionHeartbeat } from '@/hooks/use-driver-session-heartbeat';
 import { DriverDispatchOverlays } from '@/components/driver/dispatch-offer-dialog';
+import { useActiveTripNavigation } from '@/hooks/use-active-trip-navigation';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -23,6 +24,7 @@ function RootNavigator() {
   useDriverSessionHeartbeat();
   const { session } = useDriverAuth();
   const { ready } = useLanguage();
+  useActiveTripNavigation(ready);
   useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
   if (!ready) return null;
   return (
@@ -35,6 +37,7 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="active-trip" />
           <Stack.Screen name="face-verification" options={{ gestureEnabled: false }} />
           <Stack.Screen name="explore" />
           <Stack.Screen name="account-details" />
