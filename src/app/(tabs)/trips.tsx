@@ -1,14 +1,14 @@
 import { Pressable, Text, View } from '@/components/localized';
 import { useMemo, useState } from 'react';
-import { SectionList, StyleSheet } from 'react-native';
+import { ActivityIndicator, SectionList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DriverIcon } from '@/components/driver/driver-icon';
 import { TripDatePicker } from '@/components/driver/trip-date-picker';
 import { TripListItem } from '@/components/driver/trip-list-item';
 import { TripStatusFilter } from '@/components/driver/trip-status-filter';
-import { demoTrips, demoTripToday } from '@/constants/demo-trips';
 import { driverColors as c } from '@/constants/driver-theme';
+import { useDriverTripHistory } from '@/hooks/use-driver-trip-history';
 import type { DriverTrip, TripFilter, TripSection } from '@/types/trip';
 import { getTripDayLabel, getTripSections } from '@/utils/trips';
 
@@ -17,7 +17,8 @@ export default function TripsScreen() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [collapsedDays, setCollapsedDays] = useState<Set<string>>(() => new Set());
-  const groups = useMemo(() => getTripSections(demoTrips, filter, selectedDate), [filter, selectedDate]);
+  const history = useDriverTripHistory(filter, selectedDate);
+  const groups = useMemo(() => getTripSections(history.items, 'all'), [history.items]);
   const sections = groups.map(group => ({ ...group, count: group.data.length, data: collapsedDays.has(group.date) ? [] : group.data }));
 
   function changeFilter(value: TripFilter) {
@@ -65,31 +66,49 @@ export default function TripsScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Bỏ lọc ngày" onPress={() => selectDate(null)} style={styles.clearDate}><DriverIcon name="close" size={16} color={c.primary} /></Pressable>
         </View>}
         <SectionList<DriverTrip, TripSection & { count: number }>
+          key={`${filter}:${selectedDate ?? 'all'}`}
           sections={sections}
           keyExtractor={item => item.id}
           style={styles.list}
           contentContainerStyle={[styles.listContent, groups.length === 0 && styles.emptyList]}
           showsVerticalScrollIndicator={false}
           stickySectionHeadersEnabled
+          onEndReached={history.loadMore}
+          onEndReachedThreshold={0.3}
+          onRefresh={history.refresh}
+          refreshing={history.loading}
+          ListHeaderComponent={history.error && groups.length > 0 ? <View style={styles.feedback}>
+            <Text style={styles.emptyDescription}>{history.error}</Text>
+            <Pressable accessibilityRole="button" onPress={history.refresh} style={styles.resetButton}><Text style={styles.resetText}>Thử lại</Text></Pressable>
+          </View> : undefined}
           renderSectionHeader={({ section }) => (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${getTripDayLabel(section.date, demoTripToday)}, ${section.count} chuyến`} aria-expanded={!collapsedDays.has(section.date)} accessibilityState={{ expanded: !collapsedDays.has(section.date) }} onPress={() => toggleDay(section.date)} style={styles.dayHeader}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${getTripDayLabel(section.date, history.today)}, ${section.count} chuyến`} aria-expanded={!collapsedDays.has(section.date)} accessibilityState={{ expanded: !collapsedDays.has(section.date) }} onPress={() => toggleDay(section.date)} style={styles.dayHeader}>
               <View style={styles.dayTitleRow}>
-                <Text style={styles.dayTitle}>{getTripDayLabel(section.date, demoTripToday)}</Text>
+                <Text style={styles.dayTitle}>{getTripDayLabel(section.date, history.today)}</Text>
                 <View style={{ transform: [{ rotate: collapsedDays.has(section.date) ? '0deg' : '90deg' }] }}><DriverIcon name="arrow" size={13} /></View>
               </View>
               <Text style={styles.dayCount}>{section.count} chuyến</Text>
             </Pressable>
           )}
           renderItem={({ item }) => <TripListItem trip={item} />}
-          ListEmptyComponent={groups.length === 0 ? <View style={styles.empty}>
+          ListEmptyComponent={history.loading ? <View style={styles.feedback}><ActivityIndicator color={c.primary} /><Text style={styles.emptyDescription}>Đang tải chuyến đi...</Text></View>
+            : history.error ? <View style={styles.empty}>
+              <Text style={styles.emptyDescription}>{history.error}</Text>
+              <Pressable accessibilityRole="button" onPress={history.refresh} style={styles.resetButton}><Text style={styles.resetText}>Thử lại</Text></Pressable>
+            </View> : groups.length === 0 ? <View style={styles.empty}>
             <View style={styles.emptyIcon}><DriverIcon name="car" size={36} color={c.primary} /></View>
             <Text style={styles.emptyTitle}>Chưa có chuyến đi</Text>
             <Text style={styles.emptyDescription}>Không có chuyến đi phù hợp với bộ lọc đã chọn.</Text>
             <Pressable accessibilityRole="button" onPress={clearFilters} style={styles.resetButton}><Text style={styles.resetText}>Xem tất cả chuyến đi</Text></Pressable>
           </View> : undefined}
+          ListFooterComponent={history.loadingMore ? <View style={styles.feedback}><ActivityIndicator color={c.primary} /><Text style={styles.emptyDescription}>Đang tải thêm chuyến đi...</Text></View>
+            : history.loadMoreError ? <View style={styles.feedback}>
+              <Text style={styles.emptyDescription}>{history.loadMoreError}</Text>
+              <Pressable accessibilityRole="button" onPress={history.retryLoadMore} style={styles.resetButton}><Text style={styles.resetText}>Thử lại</Text></Pressable>
+            </View> : undefined}
         />
       </View>
-      {calendarOpen && <TripDatePicker selectedDate={selectedDate} today={demoTripToday} onSelect={selectDate} onClose={() => setCalendarOpen(false)} />}
+      {calendarOpen && <TripDatePicker selectedDate={selectedDate} today={history.today} onSelect={selectDate} onClose={() => setCalendarOpen(false)} />}
     </SafeAreaView>
   );
 }
@@ -109,6 +128,7 @@ const styles = StyleSheet.create({
   clearDate: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   list: { flex: 1 },
   listContent: { paddingBottom: 20 },
+  feedback: { alignItems: 'center', paddingHorizontal: 24, paddingVertical: 20, gap: 10 },
   dayHeader: { minHeight: 34, paddingHorizontal: 16, paddingVertical: 7, backgroundColor: c.section, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   dayTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dayTitle: { color: '#171C32', fontSize: 14, fontWeight: '700' },

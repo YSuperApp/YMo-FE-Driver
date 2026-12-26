@@ -11,6 +11,7 @@ const paymentLabels: Record<TripPaymentMethod, string> = {
   card: 'Thanh toán thẻ',
   wallet: 'Thanh toán ví YMo',
   cash: 'Thanh toán tiền mặt',
+  online: 'Thanh toán trực tuyến',
 };
 
 export function TripListItem({ trip }: { trip: DriverTrip }) {
@@ -32,16 +33,18 @@ export function TripListItem({ trip }: { trip: DriverTrip }) {
             <Text translate={false} numberOfLines={1} style={styles.address}>{trip.destination}</Text>
           </View>
           <View style={styles.metadata}>
-            <DriverIcon name="pin" size={12} color={c.secondary} />
-            <Text style={styles.detail}>{formatTripDistance(trip.distanceKm)}</Text>
-            <View style={styles.divider} />
-            {cancelled ? <View style={styles.cancelIcon}><DriverIcon name="close" size={9} color={c.secondary} /></View> : <DriverIcon name="creditCard" size={13} color={c.secondary} />}
-            <Text numberOfLines={1} style={[styles.detail, styles.payment]}>{cancelled ? trip.cancellationReason ?? 'Chuyến đi đã hủy' : paymentLabels[trip.paymentMethod]}</Text>
+            {trip.distanceKm !== null && <><DriverIcon name="pin" size={12} color={c.secondary} />
+              <Text style={styles.detail}>{formatTripDistance(trip.distanceKm)}</Text></>}
+            {trip.distanceKm !== null && (cancelled || trip.paymentMethod !== null) && <View style={styles.divider} />}
+            {(cancelled || trip.paymentMethod !== null) && <>
+              {cancelled ? <View style={styles.cancelIcon}><DriverIcon name="close" size={9} color={c.secondary} /></View> : <DriverIcon name="creditCard" size={13} color={c.secondary} />}
+              <Text numberOfLines={1} style={[styles.detail, styles.payment]}>{cancelled ? trip.cancellationReason ?? 'Chuyến đi đã hủy' : paymentLabels[trip.paymentMethod!]}</Text>
+            </>}
           </View>
         </View>
-        <View style={styles.income}>
-          <Text style={styles.incomeLabel}>Thu nhập</Text>
-          <Text style={styles.amount}>{formatTripMoney(trip.earnings)}</Text>
+        <View style={styles.fare}>
+          <Text style={styles.fareLabel}>Giá chuyến</Text>
+          <Text translate={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.amount}>{formatTripMoney(trip.fareAmount)}</Text>
         </View>
       </View>
     </View>
@@ -65,7 +68,7 @@ const styles = StyleSheet.create({
   divider: { width: 1, height: 10, marginHorizontal: 5, backgroundColor: '#CED4E0' },
   payment: { flexShrink: 1 },
   cancelIcon: { width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: c.secondary, alignItems: 'center', justifyContent: 'center' },
-  income: { width: 84, alignItems: 'flex-end', paddingTop: 2, gap: 2 },
-  incomeLabel: { fontSize: 11, lineHeight: 17, color: c.secondary },
+  fare: { width: 100, alignItems: 'flex-end', paddingTop: 2, gap: 2 },
+  fareLabel: { fontSize: 11, lineHeight: 17, color: c.secondary },
   amount: { fontSize: 18, lineHeight: 23, fontWeight: '800', color: '#111630', letterSpacing: -0.4 },
 });

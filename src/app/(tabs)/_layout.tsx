@@ -3,7 +3,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DriverIcon, type DriverIconName } from '@/components/driver/driver-icon';
 import { driverColors } from '@/constants/driver-theme';
-import { DriverNotificationsProvider } from '@/stores/driver-notifications';
 import { useLanguage } from '@/stores/language';
 
 const tabs: { name: string; title: string; icon: DriverIconName }[] = [
@@ -17,7 +16,7 @@ export default function DriverTabs() {
   const insets = useSafeAreaInsets();
   const { t } = useLanguage();
   return (
-    <DriverNotificationsProvider><Tabs screenOptions={{
+    <Tabs screenOptions={{
       headerShown: false,
       tabBarActiveTintColor: driverColors.primary,
       tabBarInactiveTintColor: driverColors.secondary,
@@ -35,6 +34,6 @@ export default function DriverTabs() {
         }} />
       ))}
       <Tabs.Screen name="notifications" options={{ title: t('Thông báo'), href: null }} />
-    </Tabs></DriverNotificationsProvider>
+    </Tabs>
   );
 }

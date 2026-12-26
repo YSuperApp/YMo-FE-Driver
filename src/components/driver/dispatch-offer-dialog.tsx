@@ -1,4 +1,5 @@
 import {Modal, StyleSheet} from 'react-native';
+import {usePathname} from 'expo-router';
 
 import {View} from '@/components/localized';
 import {useDriverDispatch} from '@/stores/driver-dispatch';
@@ -7,6 +8,7 @@ import {useIncomingTripRingtone} from '@/hooks/use-incoming-trip-ringtone';
 
 import {IncomingTripScreen, type IncomingTripScreenProps} from './incoming-trip-screen';
 import {NotificationDialog} from './notification-dialog';
+import {TripCompletionSuccessDialog} from './trip-completion-success-dialog';
 
 export function DispatchOfferDialog(props: IncomingTripScreenProps) {
   return <Modal transparent animationType="slide" onRequestClose={() => {if (!props.busy && props.remaining > 0) props.onDecline();}}>
@@ -19,12 +21,15 @@ export function DispatchOfferDialog(props: IncomingTripScreenProps) {
 }
 
 export function DriverDispatchOverlays() {
-  const {offer, now, busy, message, clearMessage, perform} = useDriverDispatch();
-  const stopRingtone = useIncomingTripRingtone(offer, busy);
+  const pathname = usePathname();
+  const {offer, now, busy, message, clearMessage, perform, completedTrip, dismissCompletedTrip} = useDriverDispatch();
+  const visibleOffer = completedTrip ? null : offer;
+  const stopRingtone = useIncomingTripRingtone(visibleOffer, busy);
   return <>
-    {offer && <DispatchOfferDialog offer={offer} remaining={offerSecondsRemaining(offer.expiresAt, now)}
+    {visibleOffer && <DispatchOfferDialog offer={visibleOffer} remaining={offerSecondsRemaining(visibleOffer.expiresAt, now)}
       busy={busy} error={message} onAccept={() => {stopRingtone(); void perform('accept');}} onDecline={() => {stopRingtone(); void perform('decline');}}/>}
-    <NotificationDialog visible={!!message && !offer} message={message} onClose={clearMessage}/>
+    <NotificationDialog visible={!!message && !offer && !completedTrip} message={message} onClose={clearMessage}/>
+    {completedTrip && pathname === '/' && <TripCompletionSuccessDialog key={completedTrip.id} trip={completedTrip} onClose={dismissCompletedTrip}/>}
   </>;
 }
 const s = StyleSheet.create({

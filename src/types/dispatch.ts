@@ -3,7 +3,8 @@ export type DispatchTrip = {
   id: string; status: number; pickupLatitude: number; pickupLongitude: number;
   destinationLatitude: number; destinationLongitude: number; pickupLabel: string; destinationLabel: string;
   vehicleType: 1 | 2; payment: 0 | 1; createdAt: string; scheduledPickupAt: string | null;
-  driverId: string | null; completedAt: string | null;
+  driverId: string | null; completedAt: string | null; fareAmount?: string | null;
+  commissionAmount?: string | null; driverIncomeAmount?: string | null;
 };
 export type DispatchOffer = {
   id: string; expiresAt: string; pickupEtaSeconds: number; pickupDistanceMeters: number; trip: DispatchTrip;

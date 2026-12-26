@@ -54,6 +54,20 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "maps": {
+        "androidConfigured": false,
+        "iosGoogleConfigured": false
+      },
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "ce05cb52-3dca-43a0-824c-7faa52537442"
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 import { ActivityIndicator, Image, Pressable, Text, View } from '@/components/localized';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -49,7 +49,7 @@ export default function EarningsScreen() {
           <Pressable accessibilityRole="button" onPress={refresh} style={s.reset}><Text style={s.withdrawText}>Thử lại</Text></Pressable>
         </View>}
         <View style={s.actions}>
-          <Pressable accessibilityRole="button" onPress={() => setMessage('Tính năng nạp tiền chưa được kết nối.')} style={({ pressed }) => [s.action, s.deposit, pressed && s.pressed]}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/wallet-top-up')} style={({ pressed }) => [s.action, s.deposit, pressed && s.pressed]}>
             <DriverIcon name="plusCircle" size={20} color={c.surface} /><Text style={[s.depositText, s.actionText]}>Nạp tiền</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setMessage('Tính năng rút tiền chưa được kết nối. Chưa có yêu cầu rút tiền nào được tạo.')} style={({ pressed }) => [s.action, s.withdraw, pressed && s.pressed]}>

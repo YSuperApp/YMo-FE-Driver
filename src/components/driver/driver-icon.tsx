@@ -11,6 +11,7 @@ const sources = {
   power: require('@/assets/images/driver-icons/power.svg'),
   clock: require('@/assets/images/driver-icons/clock.svg'),
   locate: require('@/assets/images/driver-icons/locate.svg'),
+  navigation: require('@/assets/images/driver-icons/navigation.svg'),
   arrow: require('@/assets/images/driver-icons/arrow.svg'),
   close: require('@/assets/images/driver-icons/close.svg'),
   shield: require('@/assets/images/driver-icons/shield.svg'),

@@ -12,16 +12,17 @@ const kinds: Record<WalletTransaction['type'], { title: string; icon: DriverIcon
   3: { title: 'Giữ tiền cho yêu cầu rút', icon: 'withdraw', color: c.destination, background: '#FFF3E4' },
   4: { title: 'Hoàn tiền đang giữ', icon: 'wallet', color: c.success, background: '#E8F5E9' },
   5: { title: 'Rút tiền thành công', icon: 'checkDouble', color: c.success, background: '#E8F5E9' },
+  6: { title: 'Nạp tiền vào ví', icon: 'plusCircle', color: c.success, background: '#E8F5E9' },
 };
 
 export function EarningsTransactionRow({ transaction }: { transaction: WalletTransaction }) {
   const kind = kinds[transaction.type];
-  const incoming = transaction.type === 1 || transaction.type === 4;
+  const incoming = transaction.type === 1 || transaction.type === 4 || transaction.type === 6;
   return <View style={s.row}>
     <View style={[s.icon, { backgroundColor: kind.background }]}><DriverIcon name={kind.icon} size={25} color={kind.color} /></View>
     <View style={s.details}>
       <Text style={s.title}>{kind.title}</Text>
-      <Text translate={false} style={s.subtitle}>{walletTime(transaction.createdAt)} · {transaction.description}</Text>
+      <Text translate={false} style={s.subtitle}>{walletTime(transaction.createdAt)} · {transaction.type === 6 ? transaction.description.replace(/\bpayos\b\s*/gi, '') : transaction.description}</Text>
       {transaction.type === 5 && <Text style={s.subtitle}>Thanh toán từ tiền đang giữ</Text>}
     </View>
     <Text translate={false} style={[s.amount, incoming ? s.credit : s.debit, transaction.type === 5 && s.paidAmount]}>

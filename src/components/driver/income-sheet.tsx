@@ -2,25 +2,34 @@ import { Pressable, Text, View } from '@/components/localized';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
-import { driverColors as c, driverPreview } from '@/constants/driver-theme';
+import { driverColors as c } from '@/constants/driver-theme';
+import { useDriverIncome } from '@/hooks/use-driver-income';
 import { useDriverSessionStats } from '@/hooks/use-driver-session-stats';
+import { formatWalletMoney } from '@/services/driver-wallet';
+import { useDriverDispatch } from '@/stores/driver-dispatch';
+import { activeTripId } from '@/utils/active-trip-navigation';
 
 import { DriverIcon } from './driver-icon';
+import { ActiveTripShortcut } from './active-trip-shortcut';
 import { TripSearchDots } from './trip-search-dots';
 
 export function IncomeSheet({ online }: { online: boolean }) {
   const { onlineTime, completedTrips } = useDriverSessionStats();
+  const income = useDriverIncome();
+  const { trip } = useDriverDispatch();
+  const hasActiveTrip = activeTripId(trip) !== null;
   return (
     <View style={styles.sheet}>
       <View style={styles.handle} />
-      <View accessibilityLiveRegion="polite" style={styles.search}>
+      {hasActiveTrip ? <ActiveTripShortcut /> : <View accessibilityLiveRegion="polite" style={styles.search}>
         {online ? <TripSearchDots /> : <DriverIcon name="power" size={26} color={c.secondary} />}
         <Text style={styles.searchText}>{online ? 'Đang tìm chuyến phù hợp' : 'Bạn đang ngoại tuyến'}</Text>
-      </View>
+      </View>}
       <View style={styles.earningsRow}>
         <View style={styles.incomeCopy}>
           <Text style={styles.label}>Thu nhập hôm nay</Text>
-          <Text style={styles.amount}>{driverPreview.earnings}</Text>
+          <Text translate={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.amount}>{formatWalletMoney(income.amount ?? '0')}</Text>
+          {income.error && <Pressable accessibilityRole="button" onPress={income.refresh}><Text style={styles.label}>Thử lại</Text></Pressable>}
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.navigate('/earnings')} style={({ pressed }) => [styles.details, pressed && styles.pressed]}>
           <Text style={styles.detailsText}>Xem chi tiết</Text><DriverIcon name="arrow" size={16} color={c.primary} />

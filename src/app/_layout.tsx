@@ -13,17 +13,21 @@ import { LanguageProvider, useLanguage } from '@/stores/language';
 import { useDriverSessionHeartbeat } from '@/hooks/use-driver-session-heartbeat';
 import { DriverDispatchOverlays } from '@/components/driver/dispatch-offer-dialog';
 import { useActiveTripNavigation } from '@/hooks/use-active-trip-navigation';
+import { useDriverPush } from '@/hooks/use-driver-push';
+import { DriverNotificationsProvider } from '@/stores/driver-notifications';
+import { DriverTopUpProvider } from '@/stores/driver-top-up';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  return <DriverAuthProvider><DriverSessionProvider><LanguageProvider><DriverDispatchProvider><RootNavigator /></DriverDispatchProvider></LanguageProvider></DriverSessionProvider></DriverAuthProvider>;
+  return <DriverAuthProvider><DriverSessionProvider><LanguageProvider><DriverDispatchProvider><DriverNotificationsProvider><DriverTopUpProvider><RootNavigator /></DriverTopUpProvider></DriverNotificationsProvider></DriverDispatchProvider></LanguageProvider></DriverSessionProvider></DriverAuthProvider>;
 }
 
 function RootNavigator() {
   useDriverSessionHeartbeat();
   const { session } = useDriverAuth();
   const { ready } = useLanguage();
+  useDriverPush(ready);
   useActiveTripNavigation(ready);
   useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
   if (!ready) return null;
@@ -31,7 +35,6 @@ function RootNavigator() {
     <View style={{ flex: 1, backgroundColor: driverColors.surface }}>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: driverColors.surface } }}>
-        <Stack.Screen name="trip-demo" />
         <Stack.Protected guard={!session}>
           <Stack.Screen name="login" />
         </Stack.Protected>
@@ -44,6 +47,8 @@ function RootNavigator() {
           <Stack.Screen name="trip-preferences" />
           <Stack.Screen name="support" />
           <Stack.Screen name="bank-account" />
+          <Stack.Screen name="wallet-top-up" />
+          <Stack.Screen name="wallet-top-up-qr" />
         </Stack.Protected>
       </Stack>
       <DriverDispatchOverlays />

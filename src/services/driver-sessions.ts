@@ -82,6 +82,8 @@ async function call<T>(base: string, token: string, path: string, body?: object 
 
 export const checkDriverEligibility = (base: string, token: string, vehicleId: string) => call<DriverEligibility>(base, token, 'eligibility', { vehicleId });
 export const getCurrentDriverSession = (base: string, token: string) => call<DriverSession | undefined>(base, token, 'current');
+export const getDriverSession = (base: string, token: string, sessionId: string, signal?: AbortSignal) =>
+  call<DriverSession>(base, token, encodeURIComponent(sessionId), undefined, signal);
 export async function sessionAfterDispatchEvent(base: string, token: string, knownSessionId: string | undefined, event: unknown): Promise<DriverSession | undefined> {
   const current = await getCurrentDriverSession(base, token);
   if (current) return current;

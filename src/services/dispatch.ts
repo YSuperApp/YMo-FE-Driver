@@ -14,6 +14,13 @@ export function parseDispatchTrip(value: unknown): DispatchTrip {
       ![1, 2].includes(t.vehicleType) || ![0, 1].includes(t.payment) || !date(t.createdAt) ||
       !(t.scheduledPickupAt === null || date(t.scheduledPickupAt)) || !(t.completedAt === null || date(t.completedAt)) ||
       !(t.driverId === null || (typeof t.driverId === 'string' && uuid.test(t.driverId)))) return invalid();
+  for (const amount of [t.fareAmount, t.commissionAmount, t.driverIncomeAmount]) {
+    if (amount != null && (typeof amount !== 'string' || !/^(0|[1-9]\d{0,17})$/.test(amount))) return invalid();
+  }
+  if (t.fareAmount != null && t.commissionAmount != null) {
+    const net = BigInt(t.fareAmount) - BigInt(t.commissionAmount);
+    if (net < 0n || (t.driverIncomeAmount != null && BigInt(t.driverIncomeAmount) !== net)) return invalid();
+  }
   return t;
 }
 export function parseDispatchState(value: unknown): DispatchState {

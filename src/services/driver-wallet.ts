@@ -1,13 +1,14 @@
 export type Wallet = {id: string | null; balance: string; heldBalance: string; currency: 'VND'; updatedAt: string | null};
 export type WalletTransaction = {
-  id: string; type: 1 | 2 | 3 | 4 | 5; amount: string; balanceChange: string; heldBalanceChange: string;
+  id: string; type: 1 | 2 | 3 | 4 | 5 | 6; amount: string; balanceChange: string; heldBalanceChange: string;
   balanceAfter: string; heldBalanceAfter: string; tripId: string | null; withdrawalId: string | null;
-  description: string; createdAt: string;
+  description: string; createdAt: string; topUpId?: string | null;
 };
 export type WalletHistory = {items: WalletTransaction[]; page: number; pageSize: number; totalCount: number; hasMore: boolean};
 export type WalletDirection = 'all' | 'in' | 'out';
 const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 const money = (value: unknown): value is string => typeof value === 'string' && /^(0|[1-9]\d{0,17})$/.test(value);
+const balance = (value: unknown): value is string => typeof value === 'string' && /^(0|-?[1-9]\d{0,17})$/.test(value);
 const date = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const negative = (value: string) => value === '0' ? '0' : `-${value}`;
 function invalid(): never {throw new Error('Dữ liệu ví không hợp lệ. Vui lòng thử lại.');}
@@ -15,7 +16,7 @@ function invalid(): never {throw new Error('Dữ liệu ví không hợp lệ. V
 export function parseWallet(value: unknown): Wallet {
   if (!value || typeof value !== 'object') return invalid();
   const w = value as Wallet;
-  if (!(w.id === null || uuid(w.id)) || !money(w.balance) || !money(w.heldBalance) || w.currency !== 'VND' ||
+  if (!(w.id === null || uuid(w.id)) || !balance(w.balance) || !money(w.heldBalance) || w.currency !== 'VND' ||
       !(w.updatedAt === null || date(w.updatedAt)) || (w.id === null && (w.balance !== '0' || w.heldBalance !== '0' || w.updatedAt !== null))) return invalid();
   return {id: w.id, balance: w.balance, heldBalance: w.heldBalance, currency: 'VND', updatedAt: w.updatedAt};
 }
@@ -27,14 +28,15 @@ export function parseWalletHistory(value: unknown): WalletHistory {
       typeof h.hasMore !== 'boolean' || h.hasMore !== (h.page * h.pageSize < h.totalCount)) return invalid();
   const ids = new Set<string>();
   for (const t of h.items) {
-    if (!t || !uuid(t.id) || ids.has(t.id) || !Number.isInteger(t.type) || t.type < 1 || t.type > 5 ||
-        !money(t.amount) || t.amount === '0' || !money(t.balanceAfter) || !money(t.heldBalanceAfter) || !date(t.createdAt) ||
+    if (!t || !uuid(t.id) || ids.has(t.id) || !Number.isInteger(t.type) || t.type < 1 || t.type > 6 ||
+        !money(t.amount) || t.amount === '0' || !balance(t.balanceAfter) || !money(t.heldBalanceAfter) || !date(t.createdAt) ||
         typeof t.description !== 'string' || !t.description.trim() || t.description.length > 500 ||
         !(t.tripId === null || uuid(t.tripId)) || !(t.withdrawalId === null || uuid(t.withdrawalId))) return invalid();
-    const expectedAvailable = t.type === 1 || t.type === 4 ? t.amount : t.type === 5 ? '0' : negative(t.amount);
+    const expectedAvailable = t.type === 1 || t.type === 4 || t.type === 6 ? t.amount : t.type === 5 ? '0' : negative(t.amount);
     const expectedHeld = t.type === 3 ? t.amount : t.type === 4 || t.type === 5 ? negative(t.amount) : '0';
     if (t.balanceChange !== expectedAvailable || t.heldBalanceChange !== expectedHeld ||
-        (t.type >= 3 ? t.withdrawalId === null || t.tripId !== null : t.withdrawalId !== null || (t.type === 1 && t.tripId === null))) return invalid();
+        (t.type === 6 ? !uuid(t.topUpId) || t.tripId !== null || t.withdrawalId !== null :
+          t.topUpId != null || (t.type >= 3 ? t.withdrawalId === null || t.tripId !== null : t.withdrawalId !== null || (t.type === 1 && t.tripId === null)))) return invalid();
     ids.add(t.id);
   }
   return h;

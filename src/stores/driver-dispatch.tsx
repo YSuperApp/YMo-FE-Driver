@@ -3,8 +3,9 @@ import { createContext, type PropsWithChildren, useCallback, useContext, useEffe
 import { AppState, Platform } from 'react-native';
 
 import { dispatchRequest, parseDispatchState } from '@/services/dispatch';
+import { completeTrip } from '@/services/trip-completion';
 import { currentLocation, getLocationAccess, requestLocationAccess, watchLocation, type LocationAccess } from '@/services/driver-location';
-import { sessionAfterDispatchEvent } from '@/services/driver-sessions';
+import { getDriverSession, sessionAfterDispatchEvent } from '@/services/driver-sessions';
 import { useDriverAuth } from '@/stores/driver-auth';
 import { useDriverSession } from '@/stores/driver-session';
 import type { DispatchAction, DispatchState, DriverFix } from '@/types/dispatch';
@@ -15,6 +16,8 @@ type DispatchContextValue = {
   offer: DispatchState['offer']; trip: DispatchState['trip']; busy: boolean; message: string; now: number;
   requestPosition: () => Promise<DriverFix | null>; refresh: () => void; clearMessage: () => void;
   perform: (action: DispatchAction) => Promise<void>;
+  completedTrip: DispatchState['trip']; dismissCompletedTrip: () => void;
+  statisticsRevision: number;
 };
 const DispatchContext = createContext<DispatchContextValue | null>(null);
 const base = process.env.EXPO_PUBLIC_API_URL ?? '';
@@ -29,6 +32,7 @@ export function DriverDispatchProvider({ children }: PropsWithChildren) {
   const [gps, setGps] = useState<{ owner: typeof session; fix: DriverFix | null; access: LocationAccess; error: string } | null>(null);
   const [network, setNetwork] = useState<{owner: typeof session; data: DispatchState | null; error: string; receivedAt: number} | null>(null);
   const [actionState, setActionState] = useState<{owner: typeof session; busy: boolean; message: string} | null>(null);
+  const [completion, setCompletion] = useState<{owner: typeof session; trip: NonNullable<DispatchState['trip']>; dismissed: boolean} | null>(null);
   const [tick, setTick] = useState(() => Date.now());
   const sequence = useRef(0);
   const actionBusy = useRef(false);
@@ -36,6 +40,7 @@ export function DriverDispatchProvider({ children }: PropsWithChildren) {
   const ownGps = gps?.owner === session ? gps : null;
   const ownNetwork = network?.owner === session ? network : null;
   const ownAction = actionState?.owner === session ? actionState : null;
+  const ownCompletion = session && completion?.owner === session ? completion : null;
   const access = ownGps?.access ?? 'checking';
   const enabled = ownNetwork?.data?.enabled === true;
   const now = Math.max(tick, ownNetwork?.receivedAt ?? 0);
@@ -44,6 +49,7 @@ export function DriverDispatchProvider({ children }: PropsWithChildren) {
   const hasTrip = !!trip;
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   const clearMessage = useCallback(() => setActionState(previous => previous?.owner === session ? {...previous, message: ''} : null), [session]);
+  const dismissCompletedTrip = useCallback(() => setCompletion(previous => previous?.owner === session ? {...previous, dismissed: true} : previous), [session]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {setAppState(state); if (state === 'active') setTick(Date.now());});
@@ -173,11 +179,32 @@ export function DriverDispatchProvider({ children }: PropsWithChildren) {
     const path = `trips/${encodeURIComponent(target.id)}/${action}`;
     const controller = new AbortController(); activeActions.current.add(controller); actionBusy.current = true;
     setActionState({owner: session, busy: true, message: ''}); sequence.current++;
-    try {
-      await dispatchRequest(base, session.accessToken, path, 'POST', undefined, controller.signal);
+    async function reloadState() {
       const request = ++sequence.current;
-      const data = parseDispatchState(await dispatchRequest(base, session.accessToken, 'state', 'GET', undefined, controller.signal));
+      const data = parseDispatchState(await dispatchRequest(base, session!.accessToken, 'state', 'GET', undefined, controller.signal));
       if (!controller.signal.aborted && request === sequence.current) setNetwork({owner: session, data, error: '', receivedAt: Date.now()});
+    }
+    try {
+      if (action === 'complete') {
+        await completeTrip({tripId: target.id, signal: controller.signal,
+          request: () => dispatchRequest(base, session.accessToken, path, 'POST', undefined, controller.signal),
+          onConfirmed: receipt => {
+            setCompletion(previous => previous?.owner === session && previous.trip.id === receipt.id ? previous : {owner: session, trip: receipt, dismissed: false});
+            setNetwork(previous => previous?.owner === session && previous.data?.trip?.id === receipt.id
+              ? {...previous, data: {...previous.data, trip: null}, error: ''} : previous);
+          }, refresh: async () => {
+            const expectedRevision = getRevision();
+            await Promise.all([reloadState(), onlineSession?.sessionId
+              ? getDriverSession(base, session.accessToken, onlineSession.sessionId, controller.signal).then(value => {
+                if (!controller.signal.aborted) update(value, expectedRevision);
+              }) : Promise.resolve()]);
+          },
+          onRefreshError: () => setNetwork(previous => previous?.owner === session ? {...previous, error: 'Chưa cập nhật được danh sách chuyến. Vui lòng thử lại.'} : previous),
+        });
+      } else {
+        await dispatchRequest(base, session.accessToken, path, 'POST', undefined, controller.signal);
+        await reloadState();
+      }
     } catch (cause) {
       if (!controller.signal.aborted) setActionState({owner: session, busy: false,
         message: cause instanceof Error ? cause.message : 'Không thể kết nối điều phối chuyến. Vui lòng thử lại.'});
@@ -187,12 +214,13 @@ export function DriverDispatchProvider({ children }: PropsWithChildren) {
       if (!controller.signal.aborted) setActionState(previous => previous?.owner === session ? {...previous, busy: false} : previous);
       refresh();
     }
-  }, [session, offer, trip, refresh]);
+  }, [session, offer, trip, refresh, onlineSession?.sessionId, getRevision, update]);
 
   const value = useMemo<DispatchContextValue>(() => ({state: ownNetwork?.data ?? null, fix: ownGps?.fix ?? null, access,
     locationError: ownGps?.error ?? '', connectionError: ownNetwork?.error ?? '', offer, trip, busy: ownAction?.busy ?? false,
-    message: ownAction?.message ?? '', now, requestPosition, refresh, clearMessage, perform}),
-  [ownNetwork, ownGps, access, offer, trip, ownAction, now, requestPosition, refresh, clearMessage, perform]);
+    message: ownAction?.message ?? '', now, requestPosition, refresh, clearMessage, perform,
+    completedTrip: ownCompletion && !ownCompletion.dismissed ? ownCompletion.trip : null, dismissCompletedTrip, statisticsRevision: revision}),
+  [ownNetwork, ownGps, access, offer, trip, ownAction, ownCompletion, now, requestPosition, refresh, clearMessage, perform, dismissCompletedTrip, revision]);
   return <DispatchContext.Provider value={value}>{children}</DispatchContext.Provider>;
 }
 export function useDriverDispatch() {

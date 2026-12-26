@@ -14,7 +14,7 @@ const AnimatedText = Animated.createAnimatedComponent(Text);
 export function StopSessionDialog({ busy, error, result, onCancel, onConfirm }: {
   busy: boolean; error: string; result: string; onCancel: () => void; onConfirm: () => void;
 }) {
-  const closeRef = useRef<ComponentRef<typeof View>>(null);
+  const cancelRef = useRef<ComponentRef<typeof View>>(null);
   const [position] = useState(() => new Animated.Value(0));
   const origin = useRef(0);
   const offset = useRef(0);
@@ -70,14 +70,11 @@ export function StopSessionDialog({ busy, error, result, onCancel, onConfirm }: 
     onPanResponderTerminationRequest: () => !confirmed.current,
   }), [busy, complete, position, reset, travel]);
 
-  return <Modal transparent animationType="fade" onRequestClose={dismiss} onShow={() => closeRef.current?.focus()}>
+  return <Modal transparent animationType="fade" onRequestClose={dismiss} onShow={() => cancelRef.current?.focus()}>
     <View style={s.backdrop}>
       <Pressable accessible={false} focusable={false} style={StyleSheet.absoluteFill} onPress={dismiss} />
       <View role="dialog" aria-modal accessibilityLabel={result ? 'Trạng thái phiên' : 'Ngừng nhận chuyến?'} accessibilityViewIsModal style={s.dialog}>
-        <View style={s.heading}>
-          <Text accessibilityRole="header" style={s.title}>{result ? 'Trạng thái phiên' : 'Ngừng nhận chuyến?'}</Text>
-          <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel="Đóng xác nhận ngừng nhận chuyến" disabled={busy} onPress={dismiss} style={s.close}><DriverIcon name="close" /></Pressable>
-        </View>
+        <Text accessibilityRole="header" style={s.title}>{result ? 'Trạng thái phiên' : 'Ngừng nhận chuyến?'}</Text>
         <Text accessibilityLiveRegion="polite" style={s.description}>{result || 'Bạn muốn kết thúc phiên làm việc hiện tại?'}</Text>
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         {!result && <View testID="stop-slide-track" style={s.track} onLayout={event => {
@@ -104,7 +101,7 @@ export function StopSessionDialog({ busy, error, result, onCancel, onConfirm }: 
             <DriverIcon name="arrow" color={c.surface} size={26} />
           </Animated.View>
         </View>}
-        <Pressable accessibilityRole="button" disabled={busy} onPress={dismiss} style={[s.cancel, busy && s.disabled]}>
+        <Pressable ref={cancelRef} accessibilityRole="button" disabled={busy} onPress={dismiss} style={[s.cancel, busy && s.disabled]}>
           <Text style={s.cancelText}>{result ? 'Đã hiểu' : 'Tiếp tục nhận chuyến'}</Text>
         </Pressable>
       </View>
@@ -115,9 +112,7 @@ export function StopSessionDialog({ busy, error, result, onCancel, onConfirm }: 
 const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#17233E66', alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { width: '100%', maxWidth: 360, borderRadius: 24, padding: 24, backgroundColor: c.surface },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { flex: 1, fontSize: 20, fontWeight: '700', color: c.ink },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 20, fontWeight: '700', color: c.ink, textAlign: 'center' },
   description: { fontSize: 15, lineHeight: 23, color: c.secondary, textAlign: 'center', marginTop: 12 },
   error: { fontSize: 14, lineHeight: 21, color: driverAuthColors.error, textAlign: 'center', marginTop: 16 },
   track: { width: '100%', height: 60, borderRadius: 30, marginTop: 24, backgroundColor: c.primarySoft, overflow: 'hidden' },

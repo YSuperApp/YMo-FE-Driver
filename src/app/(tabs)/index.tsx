@@ -5,7 +5,6 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvailabilityButton } from '@/components/driver/availability-button';
-import { ActiveTripShortcut } from '@/components/driver/active-trip-shortcut';
 import { DriverMap } from '@/components/driver/driver-map';
 import { HomeHeader } from '@/components/driver/home-header';
 import { IncomeSheet } from '@/components/driver/income-sheet';
@@ -76,7 +75,6 @@ export default function DriverHome() {
           <DriverMap vehicleType={data?.vehicle?.vehicleType}>
             <AvailabilityButton online={online} onToggle={checkAvailability} disabled={checking} />
           </DriverMap>
-          <ActiveTripShortcut />
           <IncomeSheet online={online} />
         </View>
       </ScrollView>

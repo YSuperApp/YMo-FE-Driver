@@ -1,6 +1,6 @@
 export type TripStatus = 'completed' | 'cancelled';
 export type TripFilter = 'all' | TripStatus;
-export type TripPaymentMethod = 'card' | 'wallet' | 'cash';
+export type TripPaymentMethod = 'card' | 'wallet' | 'cash' | 'online';
 
 export type DriverTrip = {
   id: string;
@@ -9,10 +9,10 @@ export type DriverTrip = {
   service: string;
   pickup: string;
   destination: string;
-  distanceKm: number;
-  earnings: number;
+  distanceKm: number | null;
+  fareAmount: string | null;
   status: TripStatus;
-  paymentMethod: TripPaymentMethod;
+  paymentMethod: TripPaymentMethod | null;
   cancellationReason?: string;
 };
 

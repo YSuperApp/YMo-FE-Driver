@@ -4,12 +4,14 @@ const moneyFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0
 const distanceFormatter = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pad = (value: number) => String(value).padStart(2, '0');
 
-export function formatTripMoney(amount: number): string {
-  return `${moneyFormatter.format(amount)} đ`;
+export function formatTripMoney(amount: number | string | null): string {
+  if (amount === null) return '—';
+  // Format exact API money strings without relying on Android Intl BigInt support.
+  return `${typeof amount === 'string' ? amount.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : moneyFormatter.format(amount)} đ`;
 }
 
-export function formatTripDistance(distanceKm: number): string {
-  return `${distanceFormatter.format(distanceKm)} km`;
+export function formatTripDistance(distanceKm: number | null): string {
+  return distanceKm === null ? '—' : `${distanceFormatter.format(distanceKm)} km`;
 }
 
 export function getTripSections(trips: readonly DriverTrip[], filter: TripFilter, selectedDate: string | null = null): TripSection[] {
